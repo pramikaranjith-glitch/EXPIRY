@@ -4,8 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from .database import engine, Base
 from .config import CORS_ORIGINS
 from . import models  # noqa: F401
-from .routers import memories, evidence, decisions, dependencies, learning, dashboard, simulation, demo
+from .routers import memories, evidence, decisions, dependencies, learning, dashboard, simulation, demo, collaboration
 from .services.hindsight_service import hindsight
+from .services.band_service import band_client
 
 
 @asynccontextmanager
@@ -42,7 +43,8 @@ def health():
         database = f"unreachable ({type(exc).__name__})"
     hindsight_status = hindsight.health()
     return {"status": "healthy" if database == "reachable" else "degraded", "version": "0.2.0",
-            "database": database, "hindsight": hindsight_status}
+            "database": database, "hindsight": hindsight_status,
+            "band": {"configured": band_client.configured}}
 
 
 app.include_router(memories.router)
@@ -53,3 +55,4 @@ app.include_router(learning.router)
 app.include_router(dashboard.router)
 app.include_router(simulation.router)
 app.include_router(demo.router)
+app.include_router(collaboration.router)

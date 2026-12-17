@@ -1,8 +1,9 @@
+from datetime import timedelta
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from ..database import get_db
-from ..models import LearningProfile, ValidationEvent, Memory
+from ..models import LearningProfile, ValidationEvent, Memory, utcnow
 from ..schemas import LearningRecalculate
 from ..services.hindsight_service import hindsight
 
@@ -16,30 +17,33 @@ def profiles(db: Session = Depends(get_db)):
 
 @router.get("/history")
 def history(db: Session = Depends(get_db)):
-    return {"items": [{c.name: getattr(e, c.name) for c in e.__table__.columns} for e in db.scalars(select(ValidationEvent)).all()]}
+    return {"items": [{c.name: getattr(e, c.name) for c in e.__table__.columns} for e in db.scalars(select(ValidationEvent).order_by(ValidationEvent.timestamp.desc())).all()]}
 
 
 @router.post("/recalculate")
 def recalculate(data: LearningRecalculate, db: Session = Depends(get_db)):
-    profile = db.get(LearningProfile, data.category.lower())
+    category_key = data.category.lower()
+    profile = db.get(LearningProfile, category_key)
     if not profile:
-        profile = LearningProfile(category=data.category.lower(), current_recommended_interval=30, previous_interval=30)
+        profile = LearningProfile(category=category_key, current_recommended_interval=30, previous_interval=30)
         db.add(profile)
     old = profile.current_recommended_interval
     try:
         experiences = hindsight.recall_past_validation_experiences(
-            f"{data.category} validation validation outcomes outdated before scheduled failure success")
+            f"{data.category} validation outcomes outdated before scheduled failure contradiction replacement success")
         excerpts = [getattr(x, "text", str(x)) for x in experiences[:5]]
         hindsight_status = "succeeded"
     except Exception as exc:
         experiences, excerpts = [], []
         hindsight_status = f"failed:{type(exc).__name__}"
     events = db.scalars(select(ValidationEvent).join(Memory, ValidationEvent.memory_id == Memory.id).where(
-        Memory.category == data.category.lower())).all()
+        Memory.category == category_key)).all()
     failures = sum(1 for e in events if e.validation_outcome != "success")
     successes = sum(1 for e in events if e.validation_outcome == "success")
     combined = " ".join(excerpts).lower()
-    recalled_failure = any(word in combined for word in ("outdated", "failed", "failure", "contradiction"))
+    recalled_failure = any(
+        word in combined for word in ("outdated", "failed", "failure", "contradiction", "superseded", "discontinued")
+    )
     recalled_success = "success" in combined
     if hindsight_status == "succeeded" and recalled_failure:
         new = max(7, int(old * 0.75))
@@ -56,7 +60,18 @@ def recalculate(data: LearningRecalculate, db: Session = Depends(get_db)):
     profile.current_recommended_interval = new
     profile.successful_validations = successes
     profile.failed_validations = failures
+    profile.contradiction_frequency = round(failures / len(events), 3) if events else 0.0
     profile.learning_explanation = rationale
+    profile.last_updated_at = utcnow()
+    if new != old:
+        active_memories = db.scalars(
+            select(Memory).where(Memory.category == category_key, Memory.status.in_(("valid", "at_risk")))
+        ).all()
+        for mem in active_memories:
+            mem.revalidation_interval_days = new
+            ref = mem.last_verified_at or mem.created_at
+            if ref:
+                mem.next_verification_at = ref + timedelta(days=new)
     db.commit()
     return {"category": data.category, "previous_verification_interval": old, "new_verification_interval": new,
             "number_of_relevant_experiences_recalled": len(experiences),

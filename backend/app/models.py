@@ -91,8 +91,35 @@ class LearningProfile(Base):
     last_updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class AgentCollaboration(Base):
+    __tablename__ = "agent_collaborations"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    memory_id: Mapped[str] = mapped_column(String(36), ForeignKey("memories.id", ondelete="CASCADE"))
+    evidence_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    request_fingerprint: Mapped[str] = mapped_column(String(64))
+    band_room_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    band_room_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="pending")
+    tom_handle: Mapped[str] = mapped_column(String(128), default="@pramikaranjith/tom")
+    jerry_handle: Mapped[str] = mapped_column(String(128), default="@pramikaranjith/jerry")
+    outbound_message_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    tom_message_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    jerry_message_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    tom_report_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    jerry_report_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    timeline_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    hindsight_sync_status: Mapped[str] = mapped_column(String(32), default="not_attempted")
+    error_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 Index("ix_memories_status", Memory.status)
 Index("ix_memories_category", Memory.category)
 Index("ix_evidence_memory", Evidence.memory_id)
 Index("ix_dependency_source", Dependency.source_memory_id)
+Index("ix_collaboration_memory", AgentCollaboration.memory_id)
+Index("ix_collaboration_status", AgentCollaboration.status)
 UniqueConstraint(ValidationEvent.memory_id, ValidationEvent.timestamp, name="uq_validation_event_moment")

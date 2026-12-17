@@ -1,5 +1,6 @@
 import re
 import uuid
+from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -88,13 +89,15 @@ def create_evidence(data: EvidenceCreate, db: Session = Depends(get_db)):
             replacement_id = memory.superseded_by
         else:
             previous_status = memory.status
+            now = utcnow()
             replacement = Memory(
                 id=str(uuid.uuid4()), title=f"{memory.title} (replacement)",
                 content=data.replacement_content or f"{memory.subject or memory.title}: "
                        f"{memory.predicate or 'replacement'} is {replacement_value}.",
                 category=memory.category, subject=memory.subject, predicate=memory.predicate,
                 value=replacement_value, source=data.source or memory.source,
-                source_reliability=data.reliability, created_at=utcnow(), last_verified_at=utcnow(),
+                source_reliability=data.reliability, created_at=now, last_verified_at=now,
+                next_verification_at=now + timedelta(days=memory.revalidation_interval_days or 30),
                 revalidation_interval_days=memory.revalidation_interval_days,
                 expires_at=None, validity_score=90, confidence_score=data.reliability,
                 status="valid", version=memory.version + 1, sync_status="pending")
@@ -110,9 +113,10 @@ def create_evidence(data: EvidenceCreate, db: Session = Depends(get_db)):
             propagate(db, memory.id)
         try:
             hindsight.retain_new_evidence(
-                f"EXPIRY replacement {memory.id}->{replacement_id}: {data.replacement_content or data.content}",
+                f"EXPIRY replacement {memory.id}->{replacement_id} category={memory.category} "
+                f"contradiction confirmed outdated prior claim: {data.replacement_content or data.content}",
                 document_id=replacement_id,
-                metadata={"expiry_memory_id": replacement_id, "previous_memory_id": memory.id})
+                metadata={"expiry_memory_id": replacement_id, "previous_memory_id": memory.id, "category": memory.category})
             replacement = db.get(Memory, replacement_id)
             if replacement:
                 replacement.sync_status = "synced"

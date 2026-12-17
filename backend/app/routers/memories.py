@@ -37,6 +37,7 @@ def create_memory(data: MemoryCreate, db: Session = Depends(get_db)):
                subject=data.subject, predicate=data.predicate, value=data.value, source=data.source,
                source_reliability=data.source_reliability, revalidation_interval_days=interval,
                expires_at=data.expires_at, last_verified_at=now if data.verified else None,
+               next_verification_at=(now + timedelta(days=interval)) if data.verified else None,
                status="valid" if data.verified else "unverified", sync_status="pending")
     db.add(m)
     db.commit()
@@ -86,17 +87,20 @@ def validate_memory(memory_id: str, outcome: str = "success", reason: str = "", 
     if duplicate:
         return {"duplicate": True, "memory": memory_dict(m), "validation_event_id": duplicate.id}
     previous = m.status
-    m.last_verified_at = utcnow()
+    now = utcnow()
+    m.last_verified_at = now
     m.status = "valid" if outcome == "success" else "at_risk"
+    m.next_verification_at = now + timedelta(days=m.revalidation_interval_days if outcome == "success" else max(1, m.revalidation_interval_days // 2))
     event = ValidationEvent(id=str(uuid.uuid4()), memory_id=m.id, previous_status=previous,
                             resulting_status=m.status, validation_outcome=outcome, reason=reason)
     db.add(event)
     db.commit()
     try:
         hindsight.retain_validation_outcome(f"EXPIRY validation category={m.category} outcome={outcome} previous_interval={m.revalidation_interval_days} reason={reason}")
+        m.sync_status = "synced"
     except Exception:
         m.sync_status = "failed"
-        db.commit()
+    db.commit()
     return {"memory": memory_dict(m), "validation": {"previous_status": previous, "resulting_status": m.status}}
 
 
@@ -106,7 +110,8 @@ def sync_memory(memory_id: str, db: Session = Depends(get_db)):
     if not m:
         raise HTTPException(404, "Memory not found")
     try:
-        result = hindsight.retain_memory(f"EXPIRY memory {m.title}: {m.content}")
+        hindsight.retain_memory(f"EXPIRY memory {m.title}: {m.content}",
+                                document_id=m.id, metadata={"expiry_memory_id": m.id})
         m.sync_status = "synced"
         db.commit()
         return {"sync_status": m.sync_status}
@@ -140,15 +145,43 @@ def recall(request: RecallRequest, db: Session = Depends(get_db)):
             if match.superseded_by:
                 replacement = db.get(Memory, match.superseded_by)
                 if replacement:
-                    trusted.append({"text": text, "memory_id": replacement.id, "status": "valid",
-                                    "preferred_replacement": True, "source_memory_id": match.id})
+                    trusted.append({
+                        "text": replacement.content,
+                        "memory_id": replacement.id,
+                        "title": replacement.title,
+                        "category": replacement.category,
+                        "source": replacement.source,
+                        "source_reliability": replacement.source_reliability,
+                        "status": "valid",
+                        "validity_score": replacement.validity_score,
+                        "preferred_replacement": True,
+                        "source_memory_id": match.id,
+                    })
                     continue
-            trusted.append({"text": text, "memory_id": match.id, "status": expiry["status"],
-                            "validity_score": expiry["validity_score"]})
+            trusted.append({
+                "text": text,
+                "memory_id": match.id,
+                "title": match.title,
+                "content": match.content,
+                "category": match.category,
+                "source": match.source,
+                "source_reliability": match.source_reliability,
+                "last_verified_at": match.last_verified_at.isoformat() if match.last_verified_at else None,
+                "status": expiry["status"],
+                "validity_score": expiry["validity_score"],
+            })
         else:
             reason = f"Authoritative PostgreSQL status is {match.status or expiry['status']}"
-            excluded.append({"text": text, "memory_id": match.id, "status": match.status,
-                             "calculated_status": expiry["status"], "reason": reason})
+            excluded.append({
+                "text": text,
+                "memory_id": match.id,
+                "title": match.title,
+                "category": match.category,
+                "status": match.status,
+                "calculated_status": expiry["status"],
+                "superseded_by": match.superseded_by,
+                "reason": reason,
+            })
     if not trusted:
         return {"status": "insufficient_trusted_knowledge", "trusted_memories": [], "excluded_memories": excluded,
                 "unmatched_memories": unmatched}

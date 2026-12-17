@@ -67,3 +67,34 @@ class SimulationRequest(BaseModel):
 
 class LearningRecalculate(BaseModel):
     category: str
+
+
+class CollaborationRunRequest(BaseModel):
+    memory_id: str
+    evidence_id: Optional[str] = None
+    evidence_content: Optional[str] = None
+    force: bool = False
+    wait: bool = False
+
+
+class TomValidationReport(BaseModel):
+    task_id: Optional[str] = None
+    verdict: str = "needs_review"
+    confidence: float = Field(default=50.0, ge=0, le=100)
+    contradicts_current_claim: bool = False
+    recommended_action: str = "Review claim manually"
+    rationale: str = ""
+    raw_excerpt: Optional[str] = None
+    schema_validated: bool = True
+
+
+class JerryImpactReport(BaseModel):
+    task_id: Optional[str] = None
+    severity: str = "medium"
+    affected_memory_ids: list[str] = Field(default_factory=list)
+    affected_decision_ids: list[str] = Field(default_factory=list)
+    invalid_or_unrecognized_ids: list[str] = Field(default_factory=list)
+    impact_summary: str = ""
+    recommended_mitigations: list[str] = Field(default_factory=list)
+    raw_excerpt: Optional[str] = None
+    schema_validated: bool = True

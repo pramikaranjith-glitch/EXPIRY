@@ -111,10 +111,46 @@ def test_hindsight_learning_influence_and_outage(monkeypatch):
 def test_simulation_read_only():
     session = db()
     m = memory("m", last_verified_at=datetime.now(timezone.utc) - timedelta(days=1))
-    session.add(m)
+    d = Decision(id="d1", title="Checkout decision", status="active")
+    session.add_all([m, d, Dependency(id="dep1", source_memory_id="m", dependent_memory_or_decision_id="d1")])
     session.commit()
     before = session.get(Memory, "m").status
     result = simulation.simulation(SimulationRequest(future_date=datetime.now(timezone.utc) + timedelta(days=365)),
                                    session)
     assert result["database_mutated"] is False
     assert session.get(Memory, "m").status == before
+    assert session.get(Decision, "d1").status == "active"
+    assert result["affected_decisions"][0]["status"] == "at_risk"
+
+
+def test_demo_seed_idempotent_dependency_backfill(monkeypatch):
+    from app.routers.demo import seed, backfill
+    session = db()
+    monkeypatch.setattr(hindsight, "retain_memory", lambda *a, **k: None)
+    # Simulate pre-existing demo records with zero dependencies (known bug)
+    m_api = Memory(
+        id="api-1",
+        title="FICTIONAL DEMO: Payment API v2 supported",
+        content="Fictional scenario: Payment API v2 is officially supported.",
+        category="software apis",
+        subject="Payment API",
+        predicate="supported version",
+        value="v2",
+        status="valid",
+        sync_status="pending",
+    )
+    d1 = Decision(id="dec-1", title="Checkout integration", status="active")
+    d2 = Decision(id="dec-2", title="Billing service", status="active")
+    session.add_all([m_api, d1, d2])
+    session.commit()
+
+    res1 = seed(session)
+    assert res1["seeded"] is False
+    assert res1["backfilled_dependencies"] >= 2
+    assert session.query(Dependency).count() >= 2
+
+    # Second call must be strictly idempotent
+    count_after_first = session.query(Dependency).count()
+    res2 = backfill(session)
+    assert res2["backfilled_dependencies"] == 0
+    assert session.query(Dependency).count() == count_after_first
