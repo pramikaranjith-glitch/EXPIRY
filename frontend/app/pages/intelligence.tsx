@@ -1,0 +1,28 @@
+"use client";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useEffect, useState } from "react";
+import { ReactFlow, Background, Controls, type Node, type Edge } from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { api } from "../lib/api";
+import { PageHeader, Status } from "./core";
+
+export function ImpactPage(){
+ const [graph,setGraph]=useState<any>({nodes:[],edges:[]});const [selected,setSelected]=useState<any>(null);const [error,setError]=useState("");
+ useEffect(()=>{api<any>("/api/dependencies/graph").then(setGraph).catch(e=>setError(e.message))},[]);
+ const nodes:Node[]=(graph.nodes||[]).map((n:any,i:number)=>({id:n.id,position:{x:80+(i%4)*220,y:70+Math.floor(i/4)*150},data:{label:n.label},type:n.type==="decision"?"decision":"memory"}));
+ const edges:Edge[]=(graph.edges||[]).map((e:any,i:number)=>({id:e.id||String(i),source:e.source,target:e.target,label:e.relationship,type:"smoothstep",animated:false}));
+ return <><PageHeader title="Impact Atlas" subtitle="Trace real dependency consequences across the knowledge graph."/><div className="impact-layout"><section className="surface graph-canvas"><div className="graph-toolbar"><span><i className="memory"/>Memory</span><span><i className="decision"/>Decision</span></div><ReactFlow nodes={nodes} edges={edges} fitView onNodeClick={(_,n)=>setSelected(graph.nodes?.find((x:any)=>x.id===n.id))}><Background/><Controls/></ReactFlow>{error&&<div className="error-banner">{error}</div>}{!nodes.length&&<div className="empty-overlay">No graph records returned.</div>}</section><aside className="surface graph-inspector"><b>Impact inspector</b>{selected?<><h2>{selected.label}</h2><Status value={selected.status}/><p>Type: {selected.type}</p><small>Select a node to inspect backend records. Direct and indirect impact requires dependency edges.</small></>:<div className="empty-inline">Select a graph node.</div>}</aside></div></>
+}
+
+export function LearningPage(){
+ const [profiles,setProfiles]=useState<any[]>([]);const [category,setCategory]=useState("software apis");const [result,setResult]=useState<any>(null);const [error,setError]=useState("");
+ useEffect(()=>{api<any>("/api/learning/profiles").then(r=>setProfiles(r.items||[])).catch(e=>setError(e.message))},[]);
+ async function recalc(){setError("");setResult(null);try{setResult(await api<any>("/api/learning/recalculate",{method:"POST",body:JSON.stringify({category})}))}catch(e:any){setError(e.message)}}
+ return <><PageHeader title="Intelligence learns from experience." subtitle="Past experience → Hindsight recall → policy adjustment → future verification." actions={<button className="button primary" onClick={recalc}>Recalculate</button>}/><div className="learning-flow">{["Past experience","Hindsight recall","Policy adjustment","Future verification"].map((x,i)=><div key={x}><i>{i+1}</i><b>{x}</b></div>)}</div><div className="learning-layout"><section className="surface"><div className="section-head"><b>Learning profiles</b></div><label>Category<input value={category} onChange={e=>setCategory(e.target.value)}/></label>{profiles.map(p=><div className="profile-row" key={p.category}><div><b>{p.category}</b><small>{p.successful_validations} successful · {p.failed_validations} failed</small></div><strong>{p.current_recommended_interval}d</strong></div>)||null}{!profiles.length&&<div className="empty-inline">No learning profiles returned.</div>}</section><section className="surface"><div className="section-head"><b>Actual recalculation</b></div>{error&&<div className="error-text">{error}</div>}{result&&<div className="interval-result"><div><small>Previous interval</small><strong>{result.previous_verification_interval}d</strong></div><b>→</b><div><small>Updated interval</small><strong>{result.new_verification_interval}d</strong></div></div>} {result&&<><p>{result.learning_rationale}</p><small>Hindsight {result.hindsight_status} · {result.number_of_relevant_experiences_recalled} recalled</small>{result.supporting_experience_excerpts?.map((x:string,i:number)=><blockquote key={i}>{x}</blockquote>)}</>}{!result&&!error&&<div className="empty-inline">Run recalculation to retrieve actual Hindsight experiences.</div>}</section></div></>
+}
+
+export function SimulatorPage(){
+ const [date,setDate]=useState("2027-01-16");const [result,setResult]=useState<any>(null);const [error,setError]=useState("");
+ async function run(){setError("");try{setResult(await api<any>("/api/simulation",{method:"POST",body:JSON.stringify({future_date:new Date(date+"T00:00:00Z").toISOString()})}))}catch(e:any){setError(e.message)}}
+ return <><PageHeader title="Time Simulator" subtitle="Read-only projections of knowledge validity." actions={<button className="button primary" onClick={run}>Run simulation</button>}/><section className="surface timeline-workspace"><div className="timeline-head"><span>Current</span><input type="range" min="1" max="365" defaultValue="30"/><span>Future</span></div><label>Projected date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></section>{error&&<div className="error-banner">{error}</div>}{result?<><div className="projection-note">Projection only · database_mutated: {String(result.database_mutated)}</div><div className="projection-counts">{Object.entries(result.counts||{}).map(([k,v])=><div key={k}><strong>{String(v)}</strong><small>{k}</small></div>)}</div><section className="surface projection-table">{result.memories?.map((m:any)=><div className="projection-row" key={m.memory_id}><Status value={m.projected.status}/><b>{m.title}</b><small>Validity {m.projected.validity_score}</small></div>)}</section></>:<div className="surface empty-panel">Choose a future date and run the read-only simulation.</div>}</>
+}
