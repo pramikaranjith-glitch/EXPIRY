@@ -4,50 +4,71 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowRight,
+  Bot,
   CheckCircle2,
   Edit3,
+  FileCheck2,
   History,
+  Layers,
   Plus,
   RefreshCw,
   Save,
   Search,
   ShieldAlert,
+  Sparkles,
+  Table2,
   X,
 } from "lucide-react";
 import { expiryApi } from "../lib/api";
-import type { EvidenceRecord, MemoryDetail, MemoryRecord, ValidationEventRecord } from "../lib/types";
+import type {
+  EvidenceRecord,
+  MemoryDetail,
+  MemoryRecord,
+  ValidationEventRecord,
+} from "../lib/types";
 import { CollaborationPanel } from "../components/collaboration-panel";
 import {
+  DisclosureSection,
   ErrorBanner,
   PageHeader,
   SectionHead,
   StatusPill,
   SuccessBanner,
   formatDateTime,
+  formatMemoryTitle,
   formatShortDate,
 } from "../components/ui";
 
-const STATUS_TABS = ["all", "valid", "at_risk", "expired", "superseded", "unverified"] as const;
+const STATUS_TABS = ["all", "valid", "at_risk", "expired", "superseded", "unverified"];
 
 export function VaultPage() {
   const searchParams = useSearchParams();
-  const initialMemoryId = searchParams.get("memory");
+  const initialMemoryParam = searchParams.get("memory");
 
   const [items, setItems] = useState<MemoryRecord[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(initialMemoryId);
+  const [selectedId, setSelectedId] = useState<string | null>(initialMemoryParam);
   const [detail, setDetail] = useState<MemoryDetail | null>(null);
   const [evidenceHistory, setEvidenceHistory] = useState<EvidenceRecord[]>([]);
   const [validationHistory, setValidationHistory] = useState<ValidationEventRecord[]>([]);
 
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [loading, setLoading] = useState(true);
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [feedback, setFeedback] = useState("");
+
+  // Interactive First-Memory Tutorial state (never blocks normal usage)
+  const [showFirstTutorial, setShowFirstTutorial] = useState(false);
+  const [tutorialStep, setTutorialStep] = useState(0);
 
   const [editing, setEditing] = useState(false);
   const [editForm, setEditForm] = useState({
     title: "",
     content: "",
-    category: "",
+    category: "general",
     subject: "",
     predicate: "",
     value: "",
@@ -56,18 +77,16 @@ export function VaultPage() {
     revalidation_interval_days: 30,
   });
 
-  const [loading, setLoading] = useState(true);
-  const [actionBusy, setActionBusy] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [feedback, setFeedback] = useState("");
-
   const loadMemories = useCallback(async () => {
+    setLoading(true);
     setError("");
     try {
       const res = await expiryApi.memories(200);
       const list = res.items || [];
       setItems(list);
-      setSelectedId((prev) => (prev && list.some((m) => m.id === prev) ? prev : list[0]?.id || null));
+      setSelectedId((prev) =>
+        prev && list.some((m) => m.id === prev) ? prev : list[0]?.id || null
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load memories.");
     } finally {
@@ -268,52 +287,170 @@ export function VaultPage() {
     }
   }
 
+  const FIRST_MEMORY_LESSONS = [
+    {
+      title: "What makes a Memory different from plain text?",
+      body: "An EXPIRY memory captures a structured factual claim (Subject → Predicate → Value) paired with a source reliability score and a scheduled revalidation interval.",
+    },
+    {
+      title: "Why Validity Decays Over Time",
+      body: "Software APIs, policies, and schedules age. Even without new contradictions, validity declines as a claim nears or passes its revalidation date.",
+    },
+    {
+      title: "How Validation Teaches EXPIRY",
+      body: "Clicking 'Verify Valid' or 'Flag At-Risk' retains an outcome in Hindsight Cloud, helping EXPIRY automatically adjust future check cadences for similar categories.",
+    },
+  ];
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Authoritative Repository"
+        eyebrow="Authoritative Knowledge Repository"
         title="Memory Vault"
-        subtitle="Inspect validity, provenance, version genealogy, and Hindsight synchronization across all stored knowledge."
+        subtitle="A memory is a tracked claim with a shelf life, provenance, and version history. Create new memories, review existing facts, and confirm what is still true."
         artworkSrc="/visuals/vault-archival-layers.png"
-        artworkAlt="Layered archival memory strata sculpture"
+        artworkAlt="Organic layered archival strata woven with microscopic neural filaments"
         actions={
-          <Link href="/add-memory" className="btn btn-primary">
-            <Plus size={14} />
-            Add Memory
-          </Link>
+          <>
+            <Link href="/add-memory" className="btn btn-primary">
+              <Plus size={18} />
+              Add Memory
+            </Link>
+            <a href="#memory-explorer" className="btn">
+              <Layers size={18} className="text-[#704553]" />
+              Review Existing Memories
+            </a>
+            {detail && detail.status !== "superseded" && (
+              <button
+                type="button"
+                disabled={actionBusy !== null}
+                onClick={() => handleValidate("success")}
+                className="btn"
+              >
+                <CheckCircle2 size={18} className="text-[#4d6b45]" />
+                {actionBusy === "validate-success" ? "Validating…" : "Validate Knowledge"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowFirstTutorial((v) => !v)}
+              className="btn"
+            >
+              <Sparkles size={17} className="text-[#704553]" />
+              {showFirstTutorial ? "Hide First-Memory Tutorial" : "Interactive First-Memory Tutorial"}
+            </button>
+          </>
         }
+        tutorial={{
+          title: "How Memory Vault Works",
+          whatItDoes:
+            "Stores, versions, and monitors every factual claim your AI depends on, paired with its Hindsight synchronization state.",
+          whyItMatters:
+            "Instead of letting outdated statements linger silently, every claim tracks who asserted it, when it expires, and what superseded it.",
+          howToUse: [
+            "Click 'Add Memory' to record a structured claim or select any record below.",
+            "Review its plain-English statement, validity score, and version lineage.",
+            "Confirm 'Verify Valid' if accurate, 'Flag At-Risk' if uncertain, or challenge it in Evidence Centre.",
+          ],
+          whatHappensNext:
+            "Your validation is logged in PostgreSQL and Hindsight, updating future revalidation timing.",
+          nextStepLabel: "Continue to Evidence Centre",
+          nextStepHref: "/evidence",
+        }}
       />
+
+      {/* Interactive First-Memory Tutorial */}
+      {showFirstTutorial && (
+        <section className="interactive-card selected p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="eyebrow-label">
+                First-Memory Walkthrough · Lesson {tutorialStep + 1} of {FIRST_MEMORY_LESSONS.length}
+              </span>
+              <h2 className="editorial-section-title mt-1">
+                {FIRST_MEMORY_LESSONS[tutorialStep].title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowFirstTutorial(false)}
+              className="btn btn-sm"
+            >
+              <X size={15} />
+              Close
+            </button>
+          </div>
+          <p className="mt-3 max-w-3xl text-[16.5px] leading-relaxed text-[#534750]">
+            {FIRST_MEMORY_LESSONS[tutorialStep].body}
+          </p>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#e3d7d1] pt-4">
+            <div className="flex gap-2">
+              {FIRST_MEMORY_LESSONS.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setTutorialStep(i)}
+                  className={`rounded-full px-3.5 py-1 text-[13.5px] font-semibold transition ${
+                    tutorialStep === i
+                      ? "bg-[#704553] text-white"
+                      : "border border-[#d4c6bf] bg-[#faf7f4] text-[#534750]"
+                  }`}
+                >
+                  Lesson {i + 1}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2.5">
+              {tutorialStep < FIRST_MEMORY_LESSONS.length - 1 ? (
+                <button
+                  type="button"
+                  onClick={() => setTutorialStep((s) => s + 1)}
+                  className="btn btn-primary btn-sm"
+                >
+                  Next Lesson <ArrowRight size={15} />
+                </button>
+              ) : (
+                <Link href="/add-memory" className="btn btn-primary btn-sm">
+                  Create Your First Memory <Plus size={15} />
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <ErrorBanner message={error} />
       <SuccessBanner message={feedback} />
 
-      {/* Horizontal Filter Pill Strip & Search */}
-      <section className="surface-card flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+      {/* Search & Filter Strip */}
+      <section
+        id="memory-explorer"
+        className="surface-card flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+      >
         <div className="flex flex-wrap items-center gap-2">
-          {STATUS_TABS.filter((s) => s === "all" || (statusCounts[s] || 0) > 0 || ["valid", "at_risk", "expired", "superseded"].includes(s)).map(
-            (s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setStatusFilter(s)}
-                className={`rounded-md px-3 py-1.5 text-[13.5px] font-medium capitalize transition ${
-                  statusFilter === s
-                    ? "bg-[#704553] text-white"
-                    : "border border-[#ddd3cf] bg-[#faf7f4] text-[#584e55] hover:bg-[#eee6df]"
-                }`}
-              >
-                {s.replace(/_/g, " ")} ({statusCounts[s] || 0})
-              </button>
-            )
-          )}
+          {STATUS_TABS.filter(
+            (s) =>
+              s === "all" ||
+              (statusCounts[s] || 0) > 0 ||
+              ["valid", "at_risk", "expired", "superseded"].includes(s)
+          ).map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setStatusFilter(s)}
+              className={`filter-pill capitalize ${statusFilter === s ? "active" : ""}`}
+            >
+              {s.replace(/_/g, " ")} ({statusCounts[s] || 0})
+            </button>
+          ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-3">
           <select
             aria-label="Filter by category"
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="field-select !w-auto text-[14px] capitalize"
+            className="field-select !w-auto capitalize"
           >
             <option value="all">All categories</option>
             {categories.map((c) => (
@@ -322,105 +459,108 @@ export function VaultPage() {
               </option>
             ))}
           </select>
-          <div className="relative w-60">
+          <div className="relative w-72">
             <Search
-              size={15}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6f646b]"
+              size={17}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#685c63]"
             />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search memories…"
-              className="field-input !pl-9 text-[14px]"
+              placeholder="Search memories by claim…"
+              className="field-input !pl-10"
             />
           </div>
         </div>
       </section>
 
-      {/* 2-Column Split: Archival List + Detailed Inspector */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.4fr)_410px]">
-        <section className="surface-card overflow-hidden">
-          <SectionHead
-            title={`Memories (${filtered.length})`}
-            subtitle={loading ? "Loading archive…" : "Stored validity and verification schedule"}
-            right={
-              <button type="button" onClick={loadMemories} className="btn btn-sm">
-                <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-                Refresh
-              </button>
-            }
-          />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[#ddd3cf] bg-[#faf7f4] text-[12px] font-semibold uppercase tracking-[0.09em] text-[#6f646b]">
-                  <th className="px-4 py-3">Claim</th>
-                  <th className="px-3 py-3">Status</th>
-                  <th className="px-3 py-3">Stored Validity</th>
-                  <th className="px-3 py-3">Next Check</th>
-                  <th className="px-3 py-3">Sync</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#ddd3cf] text-[14.5px]">
-                {filtered.map((m) => {
-                  const isSelected = selectedId === m.id;
-                  return (
-                    <tr
-                      key={m.id}
-                      onClick={() => setSelectedId(m.id)}
-                      className={`cursor-pointer transition ${
-                        isSelected ? "bg-[#f5ede7]" : "hover:bg-[#faf7f4]"
-                      }`}
-                    >
-                      <td className="px-4 py-3.5">
-                        <div className="font-medium text-[#292229]">{m.title}</div>
-                        <div className="mt-0.5 text-[12.5px] capitalize text-[#6f646b]">
-                          {m.category} · v{m.version}
-                          {m.value ? ` · ${m.value}` : ""}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <StatusPill value={m.status} />
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <div className="flex items-center gap-2.5">
-                          <div className="h-2 w-16 overflow-hidden rounded-full bg-[#eee6df]">
-                            <div
-                              className="h-full rounded-full bg-[#704553]"
-                              style={{
-                                width: `${Math.min(100, Math.max(0, m.validity_score || 0))}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="font-mono-tabular text-[13px] font-medium">
-                            {m.validity_score ?? "—"}%
+      {/* Action-First Split: Human-Readable Memory Cards + Record Inspector */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.25fr)_460px]">
+        <section className="space-y-3.5">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-[22px] font-semibold text-[#261e25]">
+              Stored Knowledge Claims ({filtered.length})
+            </h2>
+            <button type="button" onClick={loadMemories} className="btn btn-sm">
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+              Refresh
+            </button>
+          </div>
+
+          {!loading && filtered.length === 0 ? (
+            <div className="surface-card p-10 text-center">
+              <div className="text-[19px] font-semibold text-[#261e25]">
+                No memories match your active filters
+              </div>
+              <p className="mt-2 text-[15.5px] text-[#685c63]">
+                Clear search filters or record a new memory claim to get started.
+              </p>
+              <Link href="/add-memory" className="btn btn-primary mt-5">
+                <Plus size={17} /> Add Memory
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filtered.map((m) => {
+                const isSelected = selectedId === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setSelectedId(m.id)}
+                    className={`interactive-card w-full p-5 text-left ${
+                      isSelected ? "selected bg-[#fdfaf7]" : ""
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <StatusPill value={m.status} />
+                          <span className="font-mono-tabular rounded-md border border-[#d4c6bf] bg-[#faf7f4] px-2.5 py-0.5 text-[13px] font-medium text-[#534750]">
+                            Rev {m.version}
+                          </span>
+                          {m.value && (
+                            <span className="font-mono-tabular rounded-md border border-[#cbb3cb] bg-[#f3ebf4] px-2.5 py-0.5 text-[13px] font-semibold text-[#704553]">
+                              Claim: {m.value}
+                            </span>
+                          )}
+                          <span className="text-[13.5px] capitalize text-[#685c63]">
+                            {m.category}
                           </span>
                         </div>
-                      </td>
-                      <td className="font-mono-tabular px-3 py-3.5 text-[13px] text-[#584e55]">
-                        {formatShortDate(m.next_verification_at)}
-                      </td>
-                      <td className="px-3 py-3.5">
-                        <StatusPill value={m.sync_status} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {!loading && filtered.length === 0 && (
-              <div className="p-10 text-center text-[12.5px] text-[#8b8085]">
-                No memories match the active filter criteria.
-              </div>
-            )}
-          </div>
+                        <h3 className="mt-2.5 text-[19px] font-semibold leading-snug text-[#261e25]">
+                          {formatMemoryTitle(m.title)}
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-[15.5px] leading-relaxed text-[#534750]">
+                          {m.content}
+                        </p>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <div className="font-mono-tabular text-[22px] font-semibold text-[#261e25]">
+                          {m.validity_score ?? "—"}%
+                        </div>
+                        <div className="text-[13px] text-[#685c63]">
+                          Next: {formatShortDate(m.next_verification_at)}
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </section>
 
-        {/* Detailed Archival Inspector */}
-        <aside className="surface-card flex flex-col overflow-hidden">
+        {/* Detailed Inspector */}
+        <aside className="surface-card flex h-fit flex-col overflow-hidden xl:sticky xl:top-24">
           <SectionHead
-            title="Record Inspector"
-            subtitle={detail ? `ID ${detail.id.slice(0, 8)} · Version ${detail.version}` : "Select a memory"}
+            title="Memory Inspector"
+            subtitle={
+              detail
+                ? `Revision ${detail.version}${detail.value ? ` · Claim: ${detail.value}` : ""} · ${detail.category}`
+                : "Select a claim to inspect"
+            }
             right={
               detail && (
                 <button
@@ -428,7 +568,7 @@ export function VaultPage() {
                   onClick={() => setEditing((v) => !v)}
                   className="btn btn-sm"
                 >
-                  {editing ? <X size={13} /> : <Edit3 size={13} />}
+                  {editing ? <X size={15} /> : <Edit3 size={15} />}
                   {editing ? "Cancel" : "Edit"}
                 </button>
               )
@@ -436,12 +576,12 @@ export function VaultPage() {
           />
 
           {!detail ? (
-            <div className="p-8 text-center text-[12.5px] text-[#8b8085]">
-              Select a memory from the archive to inspect calculated validity, provenance, and
-              version genealogy.
+            <div className="p-8 text-center text-[15.5px] text-[#685c63]">
+              Select any memory claim on the left to inspect its validity, provenance, and version
+              genealogy.
             </div>
           ) : editing ? (
-            <form onSubmit={handleSaveEdit} className="space-y-3 p-4">
+            <form onSubmit={handleSaveEdit} className="space-y-4 p-5">
               <div>
                 <label className="field-label">Title</label>
                 <input
@@ -454,13 +594,13 @@ export function VaultPage() {
               <div>
                 <label className="field-label">Claim</label>
                 <textarea
-                  className="field-textarea !min-h-[80px]"
+                  className="field-textarea !min-h-[96px]"
                   value={editForm.content}
                   onChange={(e) => setEditForm((f) => ({ ...f, content: e.target.value }))}
                   required
                 />
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="field-label">Category</label>
                   <input
@@ -528,85 +668,85 @@ export function VaultPage() {
                 disabled={actionBusy === "save"}
                 className="btn btn-primary w-full"
               >
-                <Save size={14} />
+                <Save size={16} />
                 {actionBusy === "save" ? "Saving…" : "Save Changes"}
               </button>
             </form>
           ) : (
-            <div className="space-y-4 p-4">
+            <div className="space-y-5 p-6">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill value={detail.status} />
                   <StatusPill value={detail.sync_status} />
+                  <span className="font-mono-tabular rounded-full border border-[#d4c6bf] bg-[#faf7f4] px-3 py-0.5 text-[13px] font-medium text-[#534750]">
+                    Revision {detail.version}
+                  </span>
                 </div>
-                <h2 className="font-serif-editorial mt-2 text-[22px] font-medium leading-snug text-[#292229]">
-                  {detail.title}
+                <h2 className="font-serif-editorial mt-3 text-[28px] leading-tight text-[#261e25]">
+                  {formatMemoryTitle(detail.title)}
                 </h2>
-                <p className="mt-1 text-[12.5px] leading-relaxed text-[#62575e]">
+                <p className="mt-2 text-[16px] leading-relaxed text-[#534750]">
                   {detail.content}
                 </p>
               </div>
 
-              {/* Distinctly Labeled Metrics (no contradiction!) */}
-              <div className="grid grid-cols-3 gap-2 rounded-lg border border-[#ddd3cf] bg-[#faf7f4] p-3">
+              <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4">
                 <div>
-                  <div className="text-[10px] text-[#8b8085]">Stored Validity</div>
-                  <div className="font-mono-tabular mt-0.5 text-[16px] font-semibold text-[#292229]">
+                  <div className="text-[13px] font-medium text-[#685c63]">Stored Validity</div>
+                  <div className="font-mono-tabular mt-1 text-[20px] font-semibold text-[#261e25]">
                     {detail.validity_score}%
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#8b8085]">Calculated Live</div>
-                  <div className="font-mono-tabular mt-0.5 text-[16px] font-semibold text-[#704553]">
+                  <div className="text-[13px] font-medium text-[#685c63]">Live Engine</div>
+                  <div className="font-mono-tabular mt-1 text-[20px] font-semibold text-[#704553]">
                     {detail.expiry?.validity_score ?? detail.validity_score}%
                   </div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#8b8085]">Next Check</div>
-                  <div className="font-mono-tabular mt-1 text-[11px] font-medium text-[#292229]">
+                  <div className="text-[13px] font-medium text-[#685c63]">Next Check</div>
+                  <div className="font-mono-tabular mt-1.5 text-[14px] font-semibold text-[#261e25]">
                     {formatShortDate(detail.next_verification_at)}
                   </div>
                 </div>
               </div>
 
-              {/* Provenance */}
-              <div className="rounded-lg border border-[#ddd3cf] bg-[#fffcfa] p-3 text-[11.5px]">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8b8085]">
-                  Provenance &amp; Triple
+              <div className="rounded-xl border border-[#d4c6bf] bg-[#fffcfa] p-4">
+                <div className="text-[13px] font-semibold uppercase tracking-[0.11em] text-[#685c63]">
+                  Provenance &amp; Structured Claim
                 </div>
-                <div className="mt-1.5 font-medium text-[#292229]">
+                <div className="mt-1.5 text-[15.5px] font-medium text-[#261e25]">
                   {detail.source || "Unspecified source"} · {detail.source_reliability}% reliability
                 </div>
                 {(detail.subject || detail.predicate || detail.value) && (
-                  <div className="font-mono-tabular mt-1 text-[11px] text-[#62575e]">
+                  <div className="font-mono-tabular mt-1.5 text-[14px] text-[#534750]">
                     {[detail.subject, detail.predicate, detail.value].filter(Boolean).join(" → ")}
                   </div>
                 )}
               </div>
 
-              {/* Visual Connected Version Genealogy */}
               <div>
-                <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8b8085]">
-                  <History size={12} />
+                <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.11em] text-[#685c63]">
+                  <History size={15} />
                   Version Lineage ({versionChain.length})
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#ddd3cf] bg-[#faf7f4] p-3">
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-3.5">
                   {versionChain.map((ver, idx) => {
                     const isCurrent = ver.id === detail.id;
                     return (
                       <React.Fragment key={ver.id}>
-                        {idx > 0 && <span className="h-[1.5px] w-4 bg-[#ad8793]" />}
+                        {idx > 0 && <span className="h-[2px] w-4 bg-[#ad8793]" />}
                         <button
                           type="button"
                           onClick={() => setSelectedId(ver.id)}
-                          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition ${
+                          className={`flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-[13.5px] transition ${
                             isCurrent
                               ? "border-[#704553] bg-[#fffcfa] font-semibold text-[#704553]"
-                              : "border-[#ddd3cf] bg-white text-[#62575e] hover:bg-[#eee6df]"
+                              : "border-[#d4c6bf] bg-white text-[#534750] hover:border-[#704553]"
                           }`}
                         >
-                          <span className="font-mono-tabular">v{ver.version}</span>
-                          {ver.value && <span>({ver.value})</span>}
+                          <span className="font-mono-tabular">Rev {ver.version}</span>
+                          {ver.value && <span>· Claim: {ver.value}</span>}
                         </button>
                       </React.Fragment>
                     );
@@ -614,49 +754,15 @@ export function VaultPage() {
                 </div>
               </div>
 
-              {/* Verification History */}
-              {(evidenceHistory.length > 0 || validationHistory.length > 0) && (
-                <div className="space-y-1.5">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8b8085]">
-                    Verification History
-                  </div>
-                  {evidenceHistory.slice(0, 2).map((ev) => (
-                    <div
-                      key={ev.id}
-                      className="rounded border border-[#ddd3cf] bg-[#faf7f4] px-2.5 py-2 text-[11px]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <StatusPill value={ev.contradiction_assessment} />
-                        <span className="font-mono-tabular text-[10px] text-[#8b8085]">
-                          {ev.reliability}%
-                        </span>
-                      </div>
-                      <div className="mt-1 text-[#62575e]">{ev.content}</div>
-                    </div>
-                  ))}
-                  {validationHistory.slice(0, 2).map((evt) => (
-                    <div
-                      key={evt.id}
-                      className="flex items-center justify-between rounded border border-[#ddd3cf] px-2.5 py-1.5 text-[11px]"
-                    >
-                      <StatusPill value={evt.validation_outcome} />
-                      <span className="font-mono-tabular text-[10px] text-[#8b8085]">
-                        {formatDateTime(evt.timestamp)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Actions */}
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              {/* Primary Validation & Next-Step Actions */}
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   disabled={actionBusy !== null || detail.status === "superseded"}
                   onClick={() => handleValidate("success")}
                   className="btn btn-primary btn-sm"
                 >
-                  <CheckCircle2 size={13} />
+                  <CheckCircle2 size={15} />
                   {actionBusy === "validate-success" ? "Verifying…" : "Verify Valid"}
                 </button>
                 <button
@@ -665,7 +771,7 @@ export function VaultPage() {
                   onClick={() => handleValidate("failure")}
                   className="btn btn-sm"
                 >
-                  <ShieldAlert size={13} className="text-[#b58a49]" />
+                  <ShieldAlert size={15} className="text-[#8f6728]" />
                   {actionBusy === "validate-failure" ? "Flagging…" : "Flag At-Risk"}
                 </button>
                 <button
@@ -674,15 +780,12 @@ export function VaultPage() {
                   onClick={handleSync}
                   className="btn btn-sm"
                 >
-                  <RefreshCw size={13} className={actionBusy === "sync" ? "animate-spin" : ""} />
+                  <RefreshCw size={15} className={actionBusy === "sync" ? "animate-spin" : ""} />
                   {actionBusy === "sync" ? "Syncing…" : "Sync Hindsight"}
                 </button>
-                <Link
-                  href={`/evidence`}
-                  className="btn btn-sm"
-                  title="Open Evidence Centre to run Band Tom & Jerry collaborative analysis"
-                >
-                  Band Review →
+                <Link href="/evidence" className="btn btn-sm">
+                  <FileCheck2 size={15} className="text-[#704553]" />
+                  Challenge with Evidence
                 </Link>
               </div>
             </div>
@@ -690,7 +793,107 @@ export function VaultPage() {
         </aside>
       </div>
 
-      {detail && <CollaborationPanel memoryId={detail.id} memories={items} />}
+      {/* Progressive Disclosure: Full Technical Archive Table + Raw History */}
+      <DisclosureSection
+        title="View Full Technical Archive Table & Verification History"
+        subtitle="Inspect tabular validity scores, IDs, Hindsight sync tags, and chronological validation logs."
+        badge={`${filtered.length} rows`}
+        icon={<Table2 size={20} />}
+      >
+        <div className="space-y-6">
+          <div className="overflow-x-auto rounded-xl border border-[#d4c6bf]">
+            <table className="w-full min-w-[680px] border-collapse text-left">
+              <thead>
+                <tr className="border-b-2 border-[#d4c6bf] bg-[#faf7f4] text-[13px] font-semibold uppercase tracking-[0.09em] text-[#685c63]">
+                  <th className="px-4 py-3.5">Claim</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">Stored Validity</th>
+                  <th className="px-4 py-3.5">Next Check</th>
+                  <th className="px-4 py-3.5">Sync</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#e3d7d1] text-[15px]">
+                {filtered.map((m) => (
+                  <tr
+                    key={m.id}
+                    onClick={() => setSelectedId(m.id)}
+                    className={`cursor-pointer transition ${
+                      selectedId === m.id ? "bg-[#f5ede7]" : "hover:bg-[#faf7f4]"
+                    }`}
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="font-semibold text-[#261e25]">{formatMemoryTitle(m.title)}</div>
+                      <div className="mt-0.5 text-[13.5px] capitalize text-[#685c63]">
+                        {m.category} · Rev {m.version}
+                        {m.value ? ` · Claim: ${m.value}` : ""}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StatusPill value={m.status} />
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-tabular font-semibold">
+                      {m.validity_score ?? "—"}%
+                    </td>
+                    <td className="px-4 py-3.5 font-mono-tabular text-[14px] text-[#534750]">
+                      {formatShortDate(m.next_verification_at)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <StatusPill value={m.sync_status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {detail && (evidenceHistory.length > 0 || validationHistory.length > 0) && (
+            <div className="space-y-3">
+              <div className="text-[14px] font-semibold uppercase tracking-[0.1em] text-[#685c63]">
+                Selected Memory Verification History
+              </div>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {evidenceHistory.map((ev) => (
+                  <div
+                    key={ev.id}
+                    className="rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4 text-[14.5px]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusPill value={ev.contradiction_assessment} />
+                      <span className="font-mono-tabular text-[13px] text-[#685c63]">
+                        {ev.reliability}% reliability
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[#261e25]">{ev.content}</p>
+                  </div>
+                ))}
+                {validationHistory.map((evt) => (
+                  <div
+                    key={evt.id}
+                    className="flex items-center justify-between rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4 text-[14.5px]"
+                  >
+                    <StatusPill value={evt.validation_outcome} />
+                    <span className="font-mono-tabular text-[13px] text-[#685c63]">
+                      {formatDateTime(evt.timestamp)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </DisclosureSection>
+
+      {/* Expandable Band Multi-Agent Review */}
+      {detail && (
+        <DisclosureSection
+          title="Collaborate with Tom & Jerry on This Memory"
+          subtitle="Dispatch Band.ai multi-agent knowledge review and downstream dependency assessment for the selected claim."
+          badge="Band.ai"
+          icon={<Bot size={20} />}
+        >
+          <CollaborationPanel memoryId={detail.id} memories={items} />
+        </DisclosureSection>
+      )}
     </div>
   );
 }
@@ -704,8 +907,8 @@ export function AddMemoryPage() {
     subject: "",
     predicate: "",
     value: "",
-    source: "",
-    source_reliability: 80,
+    source: "Official documentation",
+    source_reliability: 85,
     revalidation_interval_days: 30,
     verified: true,
   });
@@ -738,27 +941,42 @@ export function AddMemoryPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Knowledge Ingestion"
+        eyebrow="Step 1 · Knowledge Ingestion"
         title="Add Memory"
-        subtitle="Record a structured fact with source reliability and a revalidation horizon. Category intervals inherit learned Hindsight policies."
+        subtitle="Record a factual claim with its source reliability and verification window. EXPIRY tracks when it ages and inherits adaptive learning policies per category."
         artworkSrc="/visuals/vault-archival-layers.png"
+        artworkAlt="Organic layered archival strata"
         actions={
           <Link href="/vault" className="btn">
-            Back to Vault
+            Back to Memory Vault
           </Link>
         }
+        tutorial={{
+          title: "How Creating a Memory Works",
+          whatItDoes:
+            "Stores a verifiable claim in PostgreSQL and retains it in Hindsight Cloud with an initial validity horizon.",
+          whyItMatters:
+            "Explicit Subject → Predicate → Value triples allow EXPIRY to detect future contradictions automatically.",
+          howToUse: [
+            "Enter a clear title and plain-English statement of the fact.",
+            "Optionally specify Subject, Predicate, and Value (e.g. Payment API / supported version / v2).",
+            "Choose source reliability and verification window, then click Create Memory.",
+          ],
+          whatHappensNext:
+            "Your memory becomes active and searchable, ready to be tested against new evidence or projected into future timelines.",
+          nextStepLabel: "Continue to Evidence Centre",
+          nextStepHref: "/evidence",
+        }}
       />
 
       <ErrorBanner message={error} />
 
-      <form onSubmit={handleSubmit} className="surface-card mx-auto max-w-4xl p-6">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="space-y-3.5">
-            <h2 className="font-serif-editorial text-[22px] font-medium text-[#292229]">
-              Claim &amp; Content
-            </h2>
+      <form onSubmit={handleSubmit} className="surface-card mx-auto max-w-4xl p-8">
+        <div className="grid grid-cols-1 gap-7 md:grid-cols-2">
+          <div className="space-y-4">
+            <h2 className="editorial-section-title">Claim &amp; Content</h2>
             <div>
               <label className="field-label">Title *</label>
               <input
@@ -818,15 +1036,12 @@ export function AddMemoryPage() {
             </div>
           </div>
 
-          <div className="space-y-3.5 border-t border-[#ddd3cf] pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-            <h2 className="font-serif-editorial text-[22px] font-medium text-[#292229]">
-              Provenance &amp; Temporal Policy
-            </h2>
+          <div className="space-y-4">
+            <h2 className="editorial-section-title">Provenance &amp; Horizon</h2>
             <div>
-              <label className="field-label">Source Reference</label>
+              <label className="field-label">Source</label>
               <input
                 className="field-input"
-                placeholder="e.g. RFC-2026, Vendor Release Notes"
                 value={form.source}
                 onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))}
               />
@@ -834,7 +1049,7 @@ export function AddMemoryPage() {
             <div>
               <div className="flex items-center justify-between">
                 <label className="field-label">Source Reliability</label>
-                <span className="font-mono-tabular text-[12px] font-semibold text-[#704553]">
+                <span className="font-mono-tabular text-[14.5px] font-semibold text-[#704553]">
                   {form.source_reliability}%
                 </span>
               </div>
@@ -865,17 +1080,17 @@ export function AddMemoryPage() {
                 }
               />
             </div>
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-[#ddd3cf] bg-[#faf7f4] px-3.5 py-2.5 text-[12.5px]">
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] px-4 py-3 text-[15px] font-medium">
               <input
                 type="checkbox"
                 checked={form.verified}
                 onChange={(e) => setForm((f) => ({ ...f, verified: e.target.checked }))}
-                className="accent-[#704553]"
+                className="h-4 w-4 accent-[#704553]"
               />
               <span>Mark as initially verified upon ingestion</span>
             </label>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="flex items-center justify-end gap-3 pt-3">
               <Link href="/vault" className="btn">
                 Cancel
               </Link>
@@ -887,20 +1102,25 @@ export function AddMemoryPage() {
         </div>
 
         {created && (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#c6d6c0] bg-[#eef4ec] p-4 text-[12.5px] text-[#3f5838]">
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 border-[#adc3a6] bg-[#edf4eb] p-5 text-[15.5px] text-[#365030]">
             <div>
-              <div className="font-semibold">Memory created and evaluated</div>
-              <div className="font-mono-tabular mt-0.5 text-[11px]">
+              <div className="text-[18px] font-semibold">Memory created and evaluated</div>
+              <div className="font-mono-tabular mt-1 text-[13.5px]">
                 ID: {created.id} · Status: {created.status} · Hindsight sync: {created.sync_status}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push(`/vault?memory=${encodeURIComponent(created.id)}`)}
-              className="btn btn-primary btn-sm"
-            >
-              Inspect in Vault
-            </button>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => router.push(`/vault?memory=${encodeURIComponent(created.id)}`)}
+                className="btn btn-sm"
+              >
+                Inspect in Vault
+              </button>
+              <Link href="/evidence" className="btn btn-primary btn-sm">
+                Continue to Step 2: Add Evidence <ArrowRight size={15} />
+              </Link>
+            </div>
           </div>
         )}
       </form>

@@ -1,78 +1,113 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowRight, CheckCircle2, FastForward, Play, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Code2,
+  FastForward,
+  Flag,
+  Play,
+  RotateCcw,
+} from "lucide-react";
 import { expiryApi } from "../lib/api";
 import type { MemoryDetail, MemoryRecord } from "../lib/types";
-import { ErrorBanner, PageHeader, SectionHead, StatusPill } from "../components/ui";
+import {
+  DisclosureSection,
+  ErrorBanner,
+  PageHeader,
+  StatusPill,
+  SuccessBanner,
+} from "../components/ui";
 
 interface StageSpec {
   id: string;
   title: string;
   endpoint: string;
-  summary: string;
+  plainSummary: string;
+  whatHappens: string;
 }
 
 const STAGES: StageSpec[] = [
   {
     id: "remember",
-    title: "Remember & Seed",
+    title: "Remember & Seed Payment API v2",
     endpoint: "POST /api/demo/seed",
-    summary:
-      "Seed fictional Payment API v2, Checkout SDK config, Scholarship, Store memories, 6 decisions, and 7 verified dependency edges.",
+    plainSummary:
+      "Provision a fictional Payment API v2 claim, linked Checkout SDK dependency, and downstream services in PostgreSQL and Hindsight.",
+    whatHappens:
+      "Creates or locates the active Payment API v2 record and verifies all 7+ dependency edges exist.",
   },
   {
     id: "inspect",
-    title: "Inspect Lifespan",
+    title: "Inspect Claim Lifespan",
     endpoint: "GET /api/memories/{id}",
-    summary:
-      "Evaluate the active Payment API claim through the Expiry Engine to inspect age, interval, reliability, and score.",
+    plainSummary:
+      "Evaluate the active Payment API v2 memory through the Expiry Engine to check its current age, revalidation window, and validity score.",
+    whatHappens:
+      "Confirms stored status, validity score, source reliability, and upcoming verification horizon.",
   },
   {
     id: "challenge",
-    title: "Challenge Claim",
+    title: "Challenge with v3 Evidence",
     endpoint: "POST /api/evidence",
-    summary:
-      "Submit high-reliability (90%) replacement evidence stating Payment API v2 is discontinued and v3 is required.",
+    plainSummary:
+      "Submit high-reliability (90%) deprecation evidence stating Payment API v2 is discontinued and Payment API v3 is now required.",
+    whatHappens:
+      "Evaluates the 70% threshold, marks contradiction confirmed, and records a new active v3 replacement memory.",
   },
   {
     id: "supersede",
-    title: "Verify Supersession",
+    title: "Verify v2 → v3 Supersession",
     endpoint: "GET /api/memories/{old} & {new}",
-    summary:
-      "Confirm the initial claim transitions to superseded while a verified v2 (v3) replacement becomes active in PostgreSQL and Hindsight.",
+    plainSummary:
+      "Inspect both records side by side to verify v2 transitioned cleanly to 'superseded' while v3 became the active authoritative version.",
+    whatHappens:
+      "Preserves audit genealogy in PostgreSQL while synchronizing the updated status into Hindsight Cloud.",
   },
   {
     id: "impact",
-    title: "Trace Impact",
+    title: "Trace Downstream Decisions",
     endpoint: "GET /api/dependencies/impact/{id}",
-    summary:
-      "Traverse direct and indirect dependency paths across Payment SDK and flag affected downstream engineering decisions at_risk.",
+    plainSummary:
+      "Traverse direct and indirect dependency paths (via Payment SDK) and discover which engineering decisions drifted into 'at_risk'.",
+    whatHappens:
+      "Returns Billing service, Subscription renewal, Mobile payment module, and multi-hop Checkout integration.",
   },
   {
     id: "learn",
-    title: "Adaptive Learning",
+    title: "Adaptive Hindsight Learning",
     endpoint: "POST /api/learning/recalculate",
-    summary:
-      "Recall actual validation/contradiction experiences from Hindsight for 'software apis' and recalibrate the verification interval.",
+    plainSummary:
+      "Query Hindsight for recent validation outcomes in 'software apis' and recalibrate how often future API claims must be re-checked.",
+    whatHappens:
+      "Demonstrates genuine memory plasticity: past surprises dynamically adapt the revalidation interval.",
   },
   {
     id: "recall",
-    title: "Trusted Recall",
+    title: "Trust-Aware Retrieval",
     endpoint: "POST /api/memories/recall",
-    summary:
-      "Query Hindsight for 'Payment API' and reconcile against PostgreSQL so superseded v2 is excluded while v3 is returned as trusted.",
+    plainSummary:
+      "Ask for 'Payment API' across Hindsight and verify EXPIRY returns Payment API v3 as trusted while explicitly excluding superseded v2.",
+    whatHappens:
+      "Separates verified truth from stale candidates so downstream agents never cite retired versions.",
   },
   {
     id: "simulate",
-    title: "Future Simulation",
+    title: "Read-Only Future Simulation",
     endpoint: "POST /api/simulation",
-    summary:
-      "Project memory validity and decision exposure to Jan 1, 2027 without mutating PostgreSQL (database_mutated: false).",
+    plainSummary:
+      "Project memory validity forward to January 1, 2027 to preview future expirations without touching any stored PostgreSQL rows.",
+    whatHappens:
+      "Returns projected validity scores and exposed decisions with database_mutated: false.",
   },
 ];
 
 export function DemoPage() {
+  const [started, setStarted] = useState(false);
+  const [finished, setFinished] = useState(false);
   const [activeStage, setActiveStage] = useState(0);
   const [completed, setCompleted] = useState<Record<number, unknown>>({});
   const [apiMemoryId, setApiMemoryId] = useState<string>("");
@@ -202,12 +237,14 @@ export function DemoPage() {
     return { payload: simRes, oldId, newId };
   }
 
-  async function handleRunCurrent() {
+  async function runStage(idx: number) {
+    setStarted(true);
+    setFinished(false);
     setRunning(true);
     setError("");
     try {
-      const res = await executeStage(activeStage);
-      setCompleted((prev) => ({ ...prev, [activeStage]: res.payload }));
+      const res = await executeStage(idx);
+      setCompleted((prev) => ({ ...prev, [idx]: res.payload }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Stage execution failed.");
     } finally {
@@ -215,7 +252,41 @@ export function DemoPage() {
     }
   }
 
+  async function handleStartDemo() {
+    setActiveStage(0);
+    await runStage(0);
+  }
+
+  async function handleNextStep() {
+    if (activeStage >= STAGES.length - 1) {
+      setFinished(true);
+      return;
+    }
+    const nextIdx = activeStage + 1;
+    setActiveStage(nextIdx);
+    if (completed[nextIdx] === undefined) {
+      await runStage(nextIdx);
+    }
+  }
+
+  function handlePreviousStep() {
+    setFinished(false);
+    setActiveStage((s) => Math.max(0, s - 1));
+  }
+
+  async function handleReplay() {
+    setCompleted({});
+    setApiMemoryId("");
+    setReplacementId("");
+    setError("");
+    setFinished(false);
+    setActiveStage(0);
+    await runStage(0);
+  }
+
   async function handleRunAll() {
+    setStarted(true);
+    setFinished(false);
     setRunningAll(true);
     setError("");
     let ctx: { oldId?: string; newId?: string } = {};
@@ -226,6 +297,7 @@ export function DemoPage() {
         ctx = { oldId: res.oldId, newId: res.newId };
         setCompleted((prev) => ({ ...prev, [i]: res.payload }));
       }
+      setFinished(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Story execution halted.");
     } finally {
@@ -234,51 +306,84 @@ export function DemoPage() {
   }
 
   const currentResult = completed[activeStage];
+  const completedCount = Object.keys(completed).length;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="End-to-End Live Verification"
+        eyebrow="Interactive Guided Walkthrough"
         title="Demo Studio"
-        subtitle="Execute the complete EXPIRY lifecycle from ingestion to contradiction, dependency cascade, Hindsight learning, and future simulation."
+        subtitle="Walk through the live Payment API v2 → v3 lifecycle step by step—executing real API calls against PostgreSQL and Hindsight at every stage."
         artworkSrc="/visuals/demo-neural-cascade.png"
-        artworkAlt="Propagating neural cascade across layered knowledge nodes"
+        artworkAlt="Organic cascading neural pathways across layered stages"
         actions={
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCompleted({});
-                setError("");
-                setActiveStage(0);
-              }}
-              className="btn"
-            >
-              <RotateCcw size={14} />
-              Clear Log
-            </button>
+          <>
+            {!started ? (
+              <button
+                type="button"
+                onClick={handleStartDemo}
+                disabled={running || runningAll}
+                className="btn btn-primary"
+              >
+                <Play size={18} />
+                {running ? "Starting Demo…" : "Start Demo"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleReplay}
+                disabled={running || runningAll}
+                className="btn"
+              >
+                <RotateCcw size={17} />
+                Replay
+              </button>
+            )}
             <button
               type="button"
               onClick={handleRunAll}
               disabled={runningAll || running}
-              className="btn btn-primary"
+              className="btn"
             >
-              <FastForward size={14} />
-              {runningAll ? "Running Story…" : "Run Complete 8-Stage Story"}
+              <FastForward size={17} className="text-[#704553]" />
+              {runningAll ? "Running All 8 Stages…" : "Auto-Run Complete 8-Stage Story"}
             </button>
-          </div>
+          </>
         }
+        tutorial={{
+          title: "How Demo Studio Works",
+          whatItDoes:
+            "Guides you through the complete Payment API v2 → v3 scenario using real PostgreSQL mutations and live Hindsight memory integration.",
+          whyItMatters:
+            "Every stage produces verifiable data rather than mocked numbers—you can pause at any step to inspect what changed.",
+          howToUse: [
+            "Click 'Start Demo' to run Stage 1 (seed Payment API v2 and downstream links).",
+            "Use 'Next Step' and 'Previous Step' to advance through all 8 stages sequentially.",
+            "Click 'Finish Demo' on Stage 8 or 'Replay' to run another clean cycle.",
+          ],
+          whatHappensNext:
+            "When finished, explore Memory Vault, Evidence Centre, or Impact Atlas to see the resulting state across the app.",
+          nextStepLabel: "Explore Live Impact Atlas",
+          nextStepHref: "/impact",
+        }}
       />
 
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[228px_minmax(0,1fr)_370px]">
-        {/* Dark Plum 8-Stage Rail */}
-        <aside className="rounded-xl bg-[#30252d] p-2.5 text-[#f5eef2] shadow-sm">
-          <div className="px-2.5 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#bbaeb5]">
-            8 Narrative Stages
+      {finished && (
+        <SuccessBanner
+          message={`Demo walkthrough finished (${completedCount}/8 real stages executed). Payment API v2 was superseded by v3, affected decisions were surfaced, Hindsight learning updated, and future simulation confirmed read-only.`}
+        />
+      )}
+
+      {/* 8-Stage Interactive Narrative Layout */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[290px_minmax(0,1fr)]">
+        {/* Deep Plum Stage Rail */}
+        <aside className="rounded-2xl bg-[#30252d] p-4 text-[#f7f0f4] shadow-sm">
+          <div className="px-3 pb-3 pt-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#d1c3cb]">
+            8 Guided Steps ({completedCount}/8)
           </div>
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             {STAGES.map((st, idx) => {
               const isDone = completed[idx] !== undefined;
               const isActive = activeStage === idx;
@@ -286,68 +391,70 @@ export function DemoPage() {
                 <button
                   key={st.id}
                   type="button"
-                  onClick={() => setActiveStage(idx)}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[12px] transition ${
+                  onClick={() => {
+                    setStarted(true);
+                    setActiveStage(idx);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-left text-[15px] transition ${
                     isActive
-                      ? "bg-[#483540] font-medium text-white shadow-[inset_0_0_0_1px_rgba(216,189,167,0.22)]"
-                      : "text-[#dfd5db] hover:bg-white/5"
+                      ? "bg-[#483540] font-semibold text-white shadow-[inset_0_0_0_1.5px_rgba(216,189,167,0.34)]"
+                      : "text-[#ede4e9] hover:bg-white/10"
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <span className="font-mono-tabular text-[10.5px] text-[#c2b3bc]">
-                      0{idx + 1}
-                    </span>
-                    <span>{st.title}</span>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="font-mono-tabular text-[13px] text-[#d1c3cb]">0{idx + 1}</span>
+                    <span className="truncate">{st.title}</span>
                   </span>
-                  {isDone && <CheckCircle2 size={14} className="shrink-0 text-[#84ae78]" />}
+                  {isDone && <CheckCircle2 size={17} className="shrink-0 text-[#84ae78]" />}
                 </button>
               );
             })}
           </div>
         </aside>
 
-        {/* Center Narrative Workspace */}
-        <section className="surface-card flex flex-col justify-between p-5">
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="eyebrow-label">Stage {activeStage + 1} of 8</span>
-              <span className="font-mono-tabular rounded border border-[#ddd3cf] bg-[#faf7f4] px-2 py-0.5 text-[11px] text-[#62575e]">
+        {/* Active Stage Story Card */}
+        <div className="space-y-5">
+          <section className="interactive-card p-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="eyebrow-label">
+                Step {activeStage + 1} of {STAGES.length}
+              </span>
+              <span className="font-mono-tabular rounded-lg border border-[#d4c6bf] bg-[#faf7f4] px-3 py-1 text-[13.5px] font-medium text-[#534750]">
                 {STAGES[activeStage].endpoint}
               </span>
             </div>
-            <h2 className="font-serif-editorial mt-1.5 text-[28px] font-medium text-[#292229]">
+
+            <h2 className="font-serif-editorial mt-2 text-[34px] leading-tight text-[#261e25]">
               {STAGES[activeStage].title}
             </h2>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[#62575e]">
-              {STAGES[activeStage].summary}
+            <p className="mt-2.5 text-[17px] leading-relaxed text-[#261e25]">
+              {STAGES[activeStage].plainSummary}
+            </p>
+            <p className="mt-2 text-[15.5px] leading-relaxed text-[#685c63]">
+              <strong>What happens:</strong> {STAGES[activeStage].whatHappens}
             </p>
 
-            {/* Visual Stage Transformation Preview */}
-            <div className="mt-5 rounded-xl border border-[#ddd3cf] bg-[#faf7f4] p-4">
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <div className="rounded-lg border border-[#ddd3cf] bg-white px-4 py-2 text-center">
-                  <div className="font-mono-tabular text-[12px] font-semibold">
-                    Payment API v2
-                  </div>
-                  <div className="mt-1">
-                    <StatusPill
-                      value={completed[2] || completed[3] ? "superseded" : "valid"}
-                    />
+            {/* Clear Payment API v2 -> v3 Progression Card */}
+            <div className="mt-6 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <div className="rounded-xl border-2 border-[#d4c6bf] bg-white px-5 py-3 text-center">
+                  <div className="font-mono-tabular text-[15px] font-semibold">Payment API v2</div>
+                  <div className="mt-1.5">
+                    <StatusPill value={completed[2] || completed[3] ? "superseded" : "valid"} />
                   </div>
                 </div>
-                <ArrowRight size={16} className="text-[#ad8793]" />
-                <div className="rounded-lg border border-[#c6d6c0] bg-[#eef4ec] px-4 py-2 text-center">
-                  <div className="font-mono-tabular text-[12px] font-semibold text-[#3f5838]">
+                <ArrowRight size={20} className="text-[#704553]" />
+                <div className="rounded-xl border-2 border-[#adc3a6] bg-[#edf4eb] px-5 py-3 text-center">
+                  <div className="font-mono-tabular text-[15px] font-semibold text-[#365030]">
                     Payment API v3
                   </div>
-                  <div className="mt-1">
+                  <div className="mt-1.5">
                     <StatusPill value={completed[2] || completed[3] ? "current" : "pending"} />
                   </div>
                 </div>
               </div>
 
-              {/* Clean non-overlapping 8-step completion strip */}
-              <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-8">
+              <div className="mt-5 grid grid-cols-4 gap-2 sm:grid-cols-8">
                 {STAGES.map((st, idx) => {
                   const done = completed[idx] !== undefined;
                   const current = activeStage === idx;
@@ -356,20 +463,20 @@ export function DemoPage() {
                       key={st.id}
                       type="button"
                       onClick={() => setActiveStage(idx)}
-                      className={`flex flex-col items-center justify-center rounded-lg border py-2 text-center transition ${
+                      className={`flex flex-col items-center justify-center rounded-xl border-2 py-2.5 text-center transition ${
                         current
                           ? "border-[#704553] bg-white shadow-sm"
                           : done
-                          ? "border-[#c6d6c0] bg-[#eef4ec]"
-                          : "border-[#ddd3cf] bg-white/75"
+                          ? "border-[#adc3a6] bg-[#edf4eb]"
+                          : "border-[#d4c6bf] bg-white/80"
                       }`}
                     >
-                      <span className="font-mono-tabular text-[11px] font-semibold text-[#292229]">
+                      <span className="font-mono-tabular text-[13.5px] font-semibold text-[#261e25]">
                         0{idx + 1}
                       </span>
                       <span
-                        className={`mt-1 h-2 w-2 rounded-full ${
-                          done ? "bg-[#627e58]" : current ? "bg-[#b58a49]" : "bg-[#ccc2be]"
+                        className={`mt-1 h-2.5 w-2.5 rounded-full ${
+                          done ? "bg-[#4d6b45]" : current ? "bg-[#8f6728]" : "bg-[#ccc2be]"
                         }`}
                       />
                     </button>
@@ -377,61 +484,109 @@ export function DemoPage() {
                 })}
               </div>
             </div>
-          </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#ddd3cf] pt-4">
-            <span className="font-mono-tabular text-[11px] text-[#8b8085]">
-              {apiMemoryId ? `Demo ID: ${apiMemoryId.slice(0, 8)}` : "Ready to execute"}
-            </span>
-            <div className="flex gap-2">
-              {activeStage < STAGES.length - 1 && (
+            {/* Required Navigation Bar: Start Demo, Previous Step, Execute, Next Step, Replay, Finish Demo */}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#e3d7d1] pt-5">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => setActiveStage((s) => Math.min(STAGES.length - 1, s + 1))}
+                  onClick={handlePreviousStep}
+                  disabled={activeStage === 0 || running || runningAll}
                   className="btn"
                 >
-                  Next Stage →
+                  <ArrowLeft size={16} />
+                  Previous Step
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={handleRunCurrent}
-                disabled={running || runningAll}
-                className="btn btn-primary"
-              >
-                <Play size={13} />
-                {running ? "Running…" : `Run Stage ${activeStage + 1}`}
-              </button>
-            </div>
-          </div>
-        </section>
+                <button
+                  type="button"
+                  onClick={handleReplay}
+                  disabled={running || runningAll}
+                  className="btn"
+                >
+                  <RotateCcw size={16} />
+                  Replay
+                </button>
+              </div>
 
-        {/* Expandable Live Telemetry JSON Inspector */}
-        <aside className="surface-card flex flex-col overflow-hidden">
-          <SectionHead
-            title="Live Backend Response"
-            subtitle={currentResult ? "Verified JSON payload" : "Awaiting execution"}
-          />
-          <div className="p-4">
-            {currentResult ? (
-              <details open className="group">
-                <summary className="cursor-pointer select-none rounded-md border border-[#ddd3cf] bg-[#faf7f4] px-3 py-2 text-[13px] font-medium text-[#292229]">
-                  Stage {activeStage + 1} API Payload (click to collapse/expand)
-                </summary>
-                <div className="mt-2 max-h-[420px] overflow-auto rounded-lg border border-[#ddd3cf] bg-[#faf7f4] p-3.5">
-                  <pre className="font-mono-tabular m-0 whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#3d353d]">
-                    {JSON.stringify(currentResult, null, 2)}
-                  </pre>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => runStage(activeStage)}
+                  disabled={running || runningAll}
+                  className="btn"
+                >
+                  <Play size={16} />
+                  {running ? "Executing…" : currentResult ? "Re-run This Step" : `Run Step ${activeStage + 1}`}
+                </button>
+
+                {activeStage < STAGES.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={handleNextStep}
+                    disabled={running || runningAll}
+                    className="btn btn-primary"
+                  >
+                    Next Step
+                    <ArrowRight size={17} />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setFinished(true)}
+                    disabled={running || runningAll}
+                    className="btn btn-primary"
+                  >
+                    <Flag size={16} />
+                    Finish Demo
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {finished && (
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-4">
+                <span className="text-[15.5px] font-medium text-[#261e25]">
+                  Explore live results produced by this demo:
+                </span>
+                <div className="flex flex-wrap gap-2.5">
+                  <Link href="/evidence" className="btn btn-sm">
+                    Evidence Centre
+                  </Link>
+                  <Link href="/impact" className="btn btn-sm">
+                    Impact Atlas
+                  </Link>
+                  <Link href="/trust" className="btn btn-primary btn-sm">
+                    Trust Query <ArrowRight size={15} />
+                  </Link>
                 </div>
-              </details>
-            ) : (
-              <div className="py-12 text-center text-[14px] text-[#6f646b]">
-                Run Stage {activeStage + 1} or &ldquo;Run Complete 8-Stage Story&rdquo; to inspect
-                real JSON telemetry.
               </div>
             )}
-          </div>
-        </aside>
+          </section>
+
+          {/* Progressive Disclosure: Raw API Payload */}
+          <DisclosureSection
+            title="View Live Backend Response Payload"
+            subtitle={
+              currentResult
+                ? `Inspect raw verified JSON returned by ${STAGES[activeStage].endpoint}`
+                : "Execute the current step to inspect its raw API payload."
+            }
+            badge={currentResult ? "Verified JSON" : "Pending"}
+            icon={<Code2 size={20} />}
+          >
+            {currentResult ? (
+              <div className="max-h-[420px] overflow-auto rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4">
+                <pre className="font-mono-tabular m-0 whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#3d353d]">
+                  {JSON.stringify(currentResult, null, 2)}
+                </pre>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-[15px] text-[#685c63]">
+                Run Step {activeStage + 1} above to inspect its raw JSON telemetry.
+              </div>
+            )}
+          </DisclosureSection>
+        </div>
       </div>
     </div>
   );

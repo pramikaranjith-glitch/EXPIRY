@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, GitBranch, RefreshCw } from "lucide-react";
 import type { GraphEdge, GraphNode } from "../lib/types";
-import { StatusPill } from "./ui";
+import { StatusPill, formatMemoryTitle } from "./ui";
 
 const STATUS_COLOR: Record<string, string> = {
   valid: "#56734d",
@@ -152,11 +152,7 @@ export function OverviewCortex({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition ${
-                filter === key
-                  ? "bg-[#704553] text-white"
-                  : "border border-[#ddd3cf] bg-[#faf7f4] text-[#584e55] hover:bg-[#eee6df]"
-              }`}
+              className={`filter-pill ${filter === key ? "active" : ""}`}
             >
               {label}
             </button>
@@ -253,7 +249,7 @@ export function OverviewCortex({
               const isSelected = activeFocusId === node.id;
               const isConnected = connectedStats.ids.has(node.id);
               const dimmed = activeFocusId && !isConnected && visibleEdges.length > 0;
-              const cleanLabel = node.label.replace(/^FICTIONAL DEMO:\s*/i, "");
+              const cleanLabel = formatMemoryTitle(node.label).replace(/^FICTIONAL DEMO:\s*/i, "");
               const shortLabel =
                 cleanLabel.length > 29 ? cleanLabel.slice(0, 28) + "…" : cleanLabel;
 

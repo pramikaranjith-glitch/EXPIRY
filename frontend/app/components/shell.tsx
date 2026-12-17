@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { expiryApi } from "../lib/api";
 import type { HealthResponse, MemoryRecord } from "../lib/types";
-import { StatusPill } from "./ui";
+import { StatusPill, formatMemoryTitle } from "./ui";
 
 interface HealthContextValue {
   health: HealthResponse | null;
@@ -192,7 +192,7 @@ export function AppShell({
       <div className={`expiry-shell ${collapsed ? "collapsed" : ""}`}>
         {mobileOpen && (
           <div
-            className="fixed inset-0 z-30 bg-[#292229]/40 backdrop-blur-[1px] md:hidden"
+            className="fixed inset-0 z-30 bg-[#292229]/40 backdrop-blur-[1px] lg:hidden"
             onClick={() => setMobileOpen(false)}
           />
         )}
@@ -236,8 +236,8 @@ export function AppShell({
           <Link href="/status" className="sidebar-health" onClick={() => setMobileOpen(false)}>
             <span className={`health-dot ${backendState}`} />
             <div className="sidebar-health-copy">
-              <div className="text-[13.5px] font-medium text-[#f7f0ec]">Infrastructure</div>
-              <div className="mt-0.5 text-[12px] text-[#cbbdc5]">{statusHeadline}</div>
+              <div className="text-[14.5px] font-semibold text-[#f7f0ec]">Infrastructure</div>
+              <div className="mt-0.5 text-[13px] text-[#d1c3cb]">{statusHeadline}</div>
             </div>
           </Link>
 
@@ -280,7 +280,7 @@ export function AppShell({
                 onClick={() => setSearchOpen(true)}
               >
                 <span className="flex items-center gap-2">
-                  <Search size={13} />
+                  <Search size={16} />
                   <span>Search memories, decisions…</span>
                 </span>
                 <kbd>⌘K</kbd>
@@ -305,24 +305,24 @@ export function AppShell({
                     setProfileOpen(false);
                   }}
                 >
-                  <Bell size={15} />
+                  <Bell size={18} />
                   {attentionItems.length > 0 && <span className="bell-badge" />}
                 </button>
 
                 {bellOpen && (
                   <div
-                    className="surface-card absolute right-0 top-10 z-50 w-80 overflow-hidden"
+                    className="surface-card absolute right-0 top-12 z-50 w-96 overflow-hidden"
                     style={{ boxShadow: "var(--shadow-floating)" }}
                   >
                     <div className="section-header">
                       <div className="section-title">Attention Queue</div>
-                      <span className="font-mono-tabular text-[11px] text-[#8b8085]">
+                      <span className="font-mono-tabular text-[13.5px] text-[#685c63]">
                         {attentionItems.length}
                       </span>
                     </div>
-                    <div className="max-h-72 overflow-y-auto">
+                    <div className="max-h-80 overflow-y-auto">
                       {attentionItems.length === 0 ? (
-                        <div className="p-5 text-center text-[12px] text-[#8b8085]">
+                        <div className="p-6 text-center text-[15px] text-[#685c63]">
                           All active memories are currently valid.
                         </div>
                       ) : (
@@ -331,14 +331,15 @@ export function AppShell({
                             key={item.id}
                             href={`/vault?memory=${encodeURIComponent(item.id)}`}
                             onClick={() => setBellOpen(false)}
-                            className="flex items-start justify-between gap-2 border-b border-[#ddd3cf] px-4 py-2.5 hover:bg-[#faf7f4]"
+                            className="flex items-start justify-between gap-3 border-b border-[#d4c6bf] px-4 py-3 hover:bg-[#faf7f4]"
                           >
                             <div className="min-w-0">
-                              <div className="truncate text-[12px] font-medium text-[#292229]">
-                                {item.title}
+                              <div className="truncate text-[15px] font-medium text-[#261e25]">
+                                {formatMemoryTitle(item.title)}
                               </div>
-                              <div className="mt-0.5 text-[10.5px] text-[#8b8085]">
-                                {item.category} · v{item.version}
+                              <div className="mt-0.5 text-[13.5px] text-[#685c63]">
+                                {item.category} · Rev {item.version}
+                                {item.value ? ` · Claim: ${item.value}` : ""}
                               </div>
                             </div>
                             <StatusPill value={item.status} />
@@ -364,35 +365,35 @@ export function AppShell({
                 </button>
                 {profileOpen && (
                   <div
-                    className="surface-card absolute right-0 top-10 z-50 w-56 overflow-hidden p-1.5"
+                    className="surface-card absolute right-0 top-12 z-50 w-64 overflow-hidden p-2"
                     style={{ boxShadow: "var(--shadow-floating)" }}
                   >
-                    <div className="border-b border-[#ddd3cf] px-3 py-2">
-                      <div className="text-[12px] font-semibold text-[#292229]">EXPIRY Observatory</div>
-                      <div className="text-[10.5px] text-[#8b8085]">{statusHeadline}</div>
+                    <div className="border-b border-[#d4c6bf] px-3 py-2.5">
+                      <div className="text-[15px] font-semibold text-[#261e25]">EXPIRY Observatory</div>
+                      <div className="text-[13.5px] text-[#685c63]">{statusHeadline}</div>
                     </div>
                     <Link
                       href="/add-memory"
                       onClick={() => setProfileOpen(false)}
-                      className="mt-1 flex items-center gap-2 rounded-md px-3 py-2 text-[12px] hover:bg-[#f5ede7]"
+                      className="mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[15px] font-medium hover:bg-[#f5ede7]"
                     >
-                      <Plus size={13} className="text-[#704553]" />
+                      <Plus size={16} className="text-[#704553]" />
                       Add Memory
                     </Link>
                     <Link
                       href="/demo"
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-[12px] hover:bg-[#f5ede7]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[15px] font-medium hover:bg-[#f5ede7]"
                     >
-                      <FlaskConical size={13} className="text-[#704553]" />
+                      <FlaskConical size={16} className="text-[#704553]" />
                       Open Demo Studio
                     </Link>
                     <Link
                       href="/status"
                       onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-[12px] hover:bg-[#f5ede7]"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[15px] font-medium hover:bg-[#f5ede7]"
                     >
-                      <Activity size={13} className="text-[#704553]" />
+                      <Activity size={16} className="text-[#704553]" />
                       System Diagnostics
                     </Link>
                   </div>
@@ -414,28 +415,28 @@ export function AppShell({
               style={{ boxShadow: "var(--shadow-floating)" }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center gap-2.5 border-b border-[#ddd3cf] px-4 py-3">
-                <Search size={16} className="text-[#8b8085]" />
+              <div className="flex items-center gap-3 border-b-2 border-[#d4c6bf] px-5 py-4">
+                <Search size={18} className="text-[#685c63]" />
                 <input
                   autoFocus
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Jump to a workspace page or search live memories…"
-                  className="w-full border-0 bg-transparent text-[13.5px] outline-none"
+                  className="w-full border-0 bg-transparent text-[16px] outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(false)}
-                  className="rounded px-1.5 py-0.5 text-[11px] text-[#8b8085] hover:bg-[#eee6df]"
+                  className="rounded-md border border-[#d4c6bf] px-2.5 py-1 text-[13px] font-medium text-[#534750] hover:bg-[#eee6df]"
                 >
                   ESC
                 </button>
               </div>
-              <div className="max-h-96 overflow-y-auto p-2">
-                <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8b8085]">
+              <div className="max-h-96 overflow-y-auto p-3">
+                <div className="px-2.5 py-1.5 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#685c63]">
                   Pages
                 </div>
-                <div className="grid grid-cols-2 gap-1 px-1 pb-2 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-1.5 px-1 pb-3 sm:grid-cols-3">
                   {flatPages
                     .filter((p) => p.label.toLowerCase().includes(searchQuery.trim().toLowerCase()))
                     .map((p) => {
@@ -448,15 +449,15 @@ export function AppShell({
                             setSearchOpen(false);
                             router.push(p.href);
                           }}
-                          className="flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[12px] text-[#292229] hover:bg-[#f5ede7]"
+                          className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-[#261e25] hover:bg-[#f5ede7]"
                         >
-                          <Icon size={14} className="text-[#704553]" />
+                          <Icon size={16} className="text-[#704553]" />
                           <span>{p.label}</span>
                         </button>
                       );
                     })}
                 </div>
-                <div className="border-t border-[#ddd3cf] px-2.5 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8b8085]">
+                <div className="border-t-2 border-[#e3d7d1] px-2.5 pb-1.5 pt-3 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#685c63]">
                   Memories ({filteredSearchMemories.length})
                 </div>
                 {filteredSearchMemories.slice(0, 8).map((m) => (
@@ -467,13 +468,13 @@ export function AppShell({
                       setSearchOpen(false);
                       router.push(`/vault?memory=${encodeURIComponent(m.id)}`);
                     }}
-                    className="flex w-full items-center justify-between gap-3 rounded-md px-2.5 py-2 text-left hover:bg-[#f5ede7]"
+                    className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-[#f5ede7]"
                   >
                     <div className="min-w-0">
-                      <div className="truncate text-[12.5px] font-medium text-[#292229]">
-                        {m.title}
+                      <div className="truncate text-[15px] font-semibold text-[#261e25]">
+                        {formatMemoryTitle(m.title)}
                       </div>
-                      <div className="truncate text-[11px] text-[#8b8085]">
+                      <div className="truncate text-[13.5px] text-[#685c63]">
                         {m.category} · {m.content}
                       </div>
                     </div>
@@ -481,7 +482,7 @@ export function AppShell({
                   </button>
                 ))}
                 {filteredSearchMemories.length === 0 && (
-                  <div className="px-3 py-4 text-center text-[12px] text-[#8b8085]">
+                  <div className="px-3 py-5 text-center text-[15px] text-[#685c63]">
                     No memories match &ldquo;{searchQuery}&rdquo;.
                   </div>
                 )}
@@ -496,10 +497,12 @@ export function AppShell({
 
 function CortexEmblem() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e4cbb8" strokeWidth="1.6">
-      <polygon points="12 2.5 20.5 7.5 12 12.5 3.5 7.5" fill="rgba(216,189,167,0.22)" />
-      <path d="M3.5 12L12 17L20.5 12" />
-      <path d="M3.5 16.5L12 21.5L20.5 16.5" opacity="0.72" />
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e4cbb8" strokeWidth="1.65" strokeLinecap="round">
+      <path d="M4 8.5C7.5 5.2 12.5 5.2 20 8.5" />
+      <path d="M4 12.5C8 15.6 15.5 9.2 20 12.5" opacity="0.88" />
+      <path d="M4 16.5C8.5 19.6 15 19.6 20 16.5" opacity="0.68" />
+      <circle cx="9.5" cy="9.2" r="1.4" fill="#e4cbb8" stroke="none" />
+      <circle cx="15" cy="14" r="1.4" fill="#e4cbb8" stroke="none" />
     </svg>
   );
 }

@@ -2,16 +2,27 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CheckCircle2, Send, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bot,
+  CheckCircle2,
+  FileText,
+  FlaskConical,
+  Send,
+  ShieldAlert,
+} from "lucide-react";
 import { expiryApi } from "../lib/api";
 import type { DecisionRecord, EvidenceRecord, MemoryRecord } from "../lib/types";
 import { CollaborationPanel } from "../components/collaboration-panel";
 import {
+  DisclosureSection,
   ErrorBanner,
   PageHeader,
   SectionHead,
   StatusPill,
   formatDateTime,
+  formatMemoryTitle,
 } from "../components/ui";
 
 export function EvidencePage() {
@@ -142,74 +153,129 @@ export function EvidencePage() {
     }
   }
 
+  const workflowStages = [
+    { label: "Select memory", done: Boolean(memoryId) },
+    { label: "Add evidence", done: Boolean(content.trim()) },
+    { label: "Evaluate contradiction", done: Boolean(result) },
+    { label: "Review results", done: Boolean(result) },
+    { label: "Run collaborative analysis", done: false },
+  ];
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <PageHeader
-        eyebrow="Contradiction & Supersession Engine"
+        eyebrow="Contradiction & Supersession Laboratory"
         title="Evidence Centre"
-        subtitle="Evaluate new evidence, detect contradictions, and supersede outdated claims across the knowledge graph."
+        subtitle="New observations can invalidate older knowledge. Test incoming evidence against an active claim, verify whether a contradiction occurred, and review affected systems with Tom & Jerry."
         artworkSrc="/visuals/evidence-synapse-conflict.png"
-        artworkAlt="Microscopic dual-pathway synaptic junction"
+        artworkAlt="Organic opposing synaptic pathways meeting across a translucent membrane"
         actions={
           <button
             type="button"
             onClick={loadSampleContradiction}
             disabled={preparingDemo}
-            className="btn"
+            className="btn btn-primary"
           >
+            <FlaskConical size={18} />
             {preparingDemo ? "Preparing Demo…" : "Load Payment API v2 → v3 Demo"}
           </button>
         }
+        tutorial={{
+          title: "How Evidence Evaluation Works",
+          whatItDoes:
+            "Compares new evidence against an existing claim using deterministic source reliability thresholds (≥ 70%) before superseding outdated knowledge.",
+          whyItMatters:
+            "Prevents untrusted rumors from overwriting verified facts while automatically retiring claims disproven by authoritative changelogs.",
+          howToUse: [
+            "Pick an existing memory claim (or click 'Load Payment API v2 → v3 Demo').",
+            "Enter the new observation, set its source reliability, and optionally enter a replacement value.",
+            "Click 'Evaluate & Submit Evidence', then run Tom & Jerry's Band.ai review below.",
+          ],
+          whatHappensNext:
+            "Confirmed contradictions supersede the old claim, activate the replacement version, and flag dependent decisions for review.",
+          nextStepLabel: "Continue to Impact Atlas",
+          nextStepHref: "/impact",
+        }}
       />
+
+      {/* Guided 5-Stage Progress Strip */}
+      <nav
+        aria-label="Evidence workflow steps"
+        className="surface-card grid grid-cols-2 gap-2.5 p-4 md:grid-cols-5"
+      >
+        {workflowStages.map((st, idx) => (
+          <div
+            key={st.label}
+            className={`flex items-center gap-2.5 rounded-lg border-2 px-3.5 py-2.5 ${
+              st.done
+                ? "border-[#adc3a6] bg-[#edf4eb] text-[#365030]"
+                : "border-[#d4c6bf] bg-[#faf7f4] text-[#534750]"
+            }`}
+          >
+            <span className="font-mono-tabular flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[13px] font-semibold text-[#704553]">
+              {idx + 1}
+            </span>
+            <span className="text-[14px] font-semibold leading-snug">{st.label}</span>
+          </div>
+        ))}
+      </nav>
 
       <ErrorBanner message={error} />
 
-      {/* 3-Part Horizontal Evaluation Flow (immediately usable without scrolling) */}
+      {/* Guided 3-Column Evaluation Flow */}
       <form
         onSubmit={handleSubmit}
-        className="grid grid-cols-1 items-stretch gap-3 lg:grid-cols-[1fr_auto_1.2fr_auto_0.95fr]"
+        className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-[1fr_1.25fr_1fr]"
       >
-        {/* 1. Existing Authoritative Claim */}
-        <section className="surface-card flex flex-col justify-between p-4">
+        {/* Step 1: Select Existing Claim */}
+        <section className="interactive-card flex flex-col justify-between p-6">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8b8085]">
-                1. Existing Claim {selectedMemory ? `(v${selectedMemory.version})` : ""}
+            <div className="flex items-center justify-between gap-2">
+              <span className="eyebrow-label">
+                Step 1 · Existing Claim {selectedMemory ? `(Rev ${selectedMemory.version})` : ""}
               </span>
               {selectedMemory && <StatusPill value={selectedMemory.status} />}
             </div>
 
-            <div className="mt-2.5">
+            <div className="mt-4">
+              <label className="field-label" htmlFor="evidence-memory-select">
+                Choose memory to test
+              </label>
               <select
-                aria-label="Target memory"
-                className="field-select text-[12px]"
+                id="evidence-memory-select"
+                className="field-select"
                 value={memoryId}
                 onChange={(e) => setMemoryId(e.target.value)}
               >
                 {memories.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.title} ({m.status})
+                    {formatMemoryTitle(m.title)} (Rev {m.version}
+                    {m.value ? ` · Claim: ${m.value}` : ""} · {m.status})
                   </option>
                 ))}
               </select>
             </div>
 
             {selectedMemory && (
-              <div className="mt-3 space-y-2">
-                <p className="text-[12.5px] leading-relaxed text-[#292229]">
+              <div className="mt-4 space-y-3">
+                <p className="text-[16px] leading-relaxed text-[#261e25]">
                   {selectedMemory.content}
                 </p>
-                <div className="grid grid-cols-3 gap-1.5 rounded-md border border-[#ddd3cf] bg-[#faf7f4] p-2 text-[10.5px]">
+                <div className="grid grid-cols-3 gap-2 rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-3 text-[13.5px]">
                   <div>
-                    <span className="block text-[#8b8085]">Subject</span>
-                    <span className="font-medium text-[#292229]">{selectedMemory.subject || "—"}</span>
+                    <span className="block text-[#685c63]">Subject</span>
+                    <span className="font-semibold text-[#261e25]">
+                      {selectedMemory.subject || "—"}
+                    </span>
                   </div>
                   <div>
-                    <span className="block text-[#8b8085]">Predicate</span>
-                    <span className="font-medium text-[#292229]">{selectedMemory.predicate || "—"}</span>
+                    <span className="block text-[#685c63]">Predicate</span>
+                    <span className="font-semibold text-[#261e25]">
+                      {selectedMemory.predicate || "—"}
+                    </span>
                   </div>
                   <div>
-                    <span className="block text-[#8b8085]">Value</span>
+                    <span className="block text-[#685c63]">Value</span>
                     <span className="font-mono-tabular font-semibold text-[#704553]">
                       {selectedMemory.value || "—"}
                     </span>
@@ -220,41 +286,41 @@ export function EvidencePage() {
           </div>
 
           {selectedMemory && (
-            <div className="mt-3 border-t border-[#ddd3cf] pt-2 text-[11px] text-[#8b8085]">
+            <div className="mt-4 border-t border-[#d4c6bf] pt-3 text-[14px] font-medium text-[#685c63]">
               Validity {selectedMemory.validity_score}% · Reliability{" "}
               {selectedMemory.source_reliability}%
             </div>
           )}
         </section>
 
-        <div className="hidden items-center justify-center text-[#ad8793] lg:flex">
-          <ArrowRight size={18} />
-        </div>
-
-        {/* 2. Incoming Evidence */}
-        <section className="surface-card flex flex-col justify-between p-4">
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#704553]">
-                2. Incoming Evidence
-              </span>
-              <span className="font-mono-tabular text-[11px] font-medium text-[#62575e]">
+        {/* Steps 2 & 3: Add Evidence & Evaluate */}
+        <section className="interactive-card flex flex-col justify-between p-6">
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="eyebrow-label">Steps 2 &amp; 3 · Incoming Evidence</span>
+              <span className="font-mono-tabular text-[13.5px] font-semibold text-[#534750]">
                 {reliability >= 70 ? "≥ 70% threshold met" : "< 70% threshold"}
               </span>
             </div>
 
-            <textarea
-              className="field-textarea !min-h-[78px]"
-              placeholder="State the observation or replacement claim (e.g. Payment API v2 discontinued; v3 required)…"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-            />
+            <div>
+              <label className="field-label" htmlFor="evidence-content">
+                New observation or contradiction *
+              </label>
+              <textarea
+                id="evidence-content"
+                className="field-textarea !min-h-[104px]"
+                placeholder="State the observation or replacement claim (e.g. Payment API v2 discontinued; v3 required)…"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+              />
+            </div>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="field-label">Source</label>
                 <input
-                  className="field-input !h-8"
+                  className="field-input"
                   value={source}
                   onChange={(e) => setSource(e.target.value)}
                 />
@@ -262,7 +328,7 @@ export function EvidencePage() {
               <div>
                 <label className="field-label">Replacement Value</label>
                 <input
-                  className="field-input !h-8"
+                  className="field-input"
                   value={replacementValue}
                   onChange={(e) => setReplacementValue(e.target.value)}
                   placeholder="e.g. v3"
@@ -271,8 +337,8 @@ export function EvidencePage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-[#62575e]">Source Reliability</span>
+              <div className="flex items-center justify-between text-[14.5px]">
+                <span className="font-semibold text-[#534750]">Source Reliability</span>
                 <span className="font-mono-tabular font-semibold text-[#704553]">
                   {reliability}%
                 </span>
@@ -283,69 +349,65 @@ export function EvidencePage() {
                 max={100}
                 value={reliability}
                 onChange={(e) => setReliability(Number(e.target.value))}
-                className="w-full accent-[#704553]"
+                className="mt-1.5 w-full accent-[#704553]"
               />
             </div>
           </div>
 
-            <button
-              type="submit"
-              disabled={submitting || !memoryId || !content.trim()}
-              className="btn btn-primary mt-3 w-full"
-            >
-              <Send size={15} />
-              {submitting ? "Evaluating Evidence…" : "Evaluate & Submit Evidence"}
-            </button>
+          <button
+            type="submit"
+            disabled={submitting || !memoryId || !content.trim()}
+            className="btn btn-primary mt-5 w-full"
+          >
+            <Send size={17} />
+            {submitting ? "Evaluating Evidence…" : "Evaluate & Submit Evidence"}
+          </button>
         </section>
 
-        <div className="hidden items-center justify-center text-[#ad8793] lg:flex">
-          <ArrowRight size={18} />
-        </div>
-
-        {/* 3. Evaluation Outcome */}
-        <section className="surface-card flex flex-col justify-between p-4">
+        {/* Step 4: Review Results */}
+        <section className="interactive-card flex flex-col justify-between p-6">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#8b8085]">
-                3. Evaluation
-              </span>
+            <div className="flex items-center justify-between gap-2">
+              <span className="eyebrow-label">Step 4 · Review Results</span>
               {result && <StatusPill value={result.contradiction_assessment} />}
             </div>
 
             {!result ? (
-              <div className="mt-4 rounded-lg border border-dashed border-[#ddd3cf] bg-[#faf7f4] p-4 text-center text-[12px] text-[#8b8085]">
-                Submit incoming evidence to run deterministic contradiction assessment and threshold
-                checks.
+              <div className="mt-4 rounded-xl border-2 border-dashed border-[#d4c6bf] bg-[#faf7f4] p-6 text-center text-[15.5px] leading-relaxed text-[#685c63]">
+                Submit incoming evidence to check whether it contradicts the selected claim and
+                triggers version supersession.
               </div>
             ) : (
-              <div className="mt-3 space-y-2.5">
-                <div className="flex items-start gap-2">
+              <div className="mt-4 space-y-4">
+                <div className="flex items-start gap-2.5">
                   {result.contradiction_assessment === "confirmed" ? (
-                    <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#a64f52]" />
+                    <AlertTriangle size={20} className="mt-0.5 shrink-0 text-[#923c40]" />
                   ) : (
-                    <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#627e58]" />
+                    <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-[#4d6b45]" />
                   )}
-                  <div className="text-[12.5px] font-semibold text-[#292229]">
+                  <div className="text-[19px] font-semibold text-[#261e25]">
                     {result.contradiction_assessment === "confirmed"
-                      ? "Contradiction Detected"
+                      ? "Contradiction Confirmed"
                       : result.contradiction_assessment === "insufficient"
-                      ? "Insufficient Reliability"
+                      ? "Insufficient Source Reliability"
                       : result.contradiction_assessment === "supporting"
                       ? "Supporting Evidence"
                       : "Possible Conflict"}
                   </div>
                 </div>
-                <p className="text-[12px] leading-relaxed text-[#62575e]">
+                <p className="text-[16px] leading-relaxed text-[#534750]">
                   {result.assessment_explanation || result.message}
                 </p>
-                <div className="grid grid-cols-2 gap-2 rounded-md border border-[#ddd3cf] bg-[#faf7f4] p-2.5 text-[11px]">
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-3.5 text-[14px]">
                   <div>
-                    <span className="block text-[#8b8085]">Reliability</span>
-                    <span className="font-mono-tabular font-semibold">{result.reliability}%</span>
+                    <span className="block text-[#685c63]">Reliability</span>
+                    <span className="font-mono-tabular text-[16px] font-semibold">
+                      {result.reliability}%
+                    </span>
                   </div>
                   <div>
-                    <span className="block text-[#8b8085]">Hindsight Sync</span>
-                    <span className="font-mono-tabular font-semibold">
+                    <span className="block text-[#685c63]">Hindsight Sync</span>
+                    <span className="font-mono-tabular text-[16px] font-semibold">
                       {result.hindsight_sync || "—"}
                     </span>
                   </div>
@@ -354,103 +416,86 @@ export function EvidencePage() {
             )}
           </div>
 
-          {replacementMemory && (
-            <Link
-              href={`/vault?memory=${encodeURIComponent(replacementMemory.id)}`}
-              className="mt-3 inline-flex items-center justify-between rounded-md border border-[#dacbd9] bg-[#f5eff5] px-3 py-2 text-[11.5px] font-medium text-[#704553] hover:bg-[#ede2ed]"
-            >
-              <span>
-                Action: v{selectedMemory?.version} → v{replacementMemory.version} (
-                {replacementMemory.value || "active"})
-              </span>
-              <ArrowRight size={13} />
-            </Link>
-          )}
+          <div className="mt-5 space-y-2.5">
+            {replacementMemory && (
+              <Link
+                href={`/vault?memory=${encodeURIComponent(replacementMemory.id)}`}
+                className="flex items-center justify-between rounded-xl border-2 border-[#cbb3cb] bg-[#f3ebf4] px-4 py-2.5 text-[14.5px] font-semibold text-[#704553] hover:bg-[#eadce9]"
+              >
+                <span>
+                  Revision updated: Rev {selectedMemory?.version} → Rev {replacementMemory.version} (Claim:{" "}
+                  {replacementMemory.value || "active"})
+                </span>
+                <ArrowRight size={16} />
+              </Link>
+            )}
+            {result && (
+              <a href="#collaboration" className="btn btn-primary btn-sm w-full">
+                <Bot size={16} />
+                Continue to Step 5: Collaborative Analysis
+              </a>
+            )}
+          </div>
         </section>
       </form>
 
-      {/* Bottom 2-Column Split: Version Transition + Affected Decisions + History */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
+      {/* Version Transition & Affected Downstream Decisions */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="surface-card overflow-hidden">
           <SectionHead
-            title="Version Transition & Evidence History"
-            subtitle="Supersession transformation and submitted observations"
+            title="Version Transition"
+            subtitle="Clear old-versus-new lineage for the selected memory"
           />
-          <div className="border-b border-[#ddd3cf] bg-[#faf7f4] p-4">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <div className="rounded-lg border border-[#ddd3cf] bg-white px-4 py-2.5 text-center">
-                <div className="font-mono-tabular text-[12px] font-semibold">
-                  v{selectedMemory?.version || 1} ({selectedMemory?.value || "initial"})
-                </div>
-                <div className="mt-1">
-                  <StatusPill value={selectedMemory?.status || "valid"} />
-                </div>
+          <div className="flex flex-wrap items-center justify-center gap-4 p-6">
+            <div className="rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] px-6 py-4 text-center">
+              <div className="font-mono-tabular text-[16px] font-semibold text-[#261e25]">
+                Rev {selectedMemory?.version || 1} · Claim: {selectedMemory?.value || "initial"}
               </div>
-              <span className="h-[2px] w-10 bg-[#ad8793]" />
-              <div
-                className={`rounded-lg border px-4 py-2.5 text-center ${
-                  replacementMemory
-                    ? "border-[#c6d6c0] bg-[#eef4ec]"
-                    : "border-dashed border-[#ddd3cf] bg-white/70"
-                }`}
-              >
-                <div className="font-mono-tabular text-[12px] font-semibold">
-                  {replacementMemory
-                    ? `v${replacementMemory.version} (${replacementMemory.value || "replacement"})`
-                    : "Awaiting replacement"}
-                </div>
-                <div className="mt-1">
-                  <StatusPill value={replacementMemory ? replacementMemory.status : "unverified"} />
-                </div>
+              <div className="mt-2">
+                <StatusPill value={selectedMemory?.status || "valid"} />
               </div>
             </div>
-          </div>
-
-          <div className="max-h-56 divide-y divide-[#ddd3cf] overflow-y-auto">
-            {history.length === 0 ? (
-              <div className="p-6 text-center text-[12px] text-[#8b8085]">
-                No evidence observations recorded yet.
+            <ArrowRight size={22} className="text-[#704553]" />
+            <div
+              className={`rounded-xl border-2 px-6 py-4 text-center ${
+                replacementMemory
+                  ? "border-[#adc3a6] bg-[#edf4eb]"
+                  : "border-dashed border-[#d4c6bf] bg-[#faf7f4]"
+              }`}
+            >
+              <div className="font-mono-tabular text-[16px] font-semibold text-[#261e25]">
+                {replacementMemory
+                  ? `Rev ${replacementMemory.version} · Claim: ${replacementMemory.value || "replacement"}`
+                  : "Awaiting replacement"}
               </div>
-            ) : (
-              history.slice(0, 8).map((ev) => (
-                <div key={ev.id} className="px-4 py-2.5 text-[12px]">
-                  <div className="flex items-center justify-between gap-2">
-                    <StatusPill value={ev.contradiction_assessment} />
-                    <span className="font-mono-tabular text-[10.5px] text-[#8b8085]">
-                      {ev.reliability}% · {formatDateTime(ev.observation_at)}
-                    </span>
-                  </div>
-                  <div className="mt-1 text-[#292229]">{ev.content}</div>
-                </div>
-              ))
-            )}
+              <div className="mt-2">
+                <StatusPill value={replacementMemory ? replacementMemory.status : "unverified"} />
+              </div>
+            </div>
           </div>
         </section>
 
         <section className="surface-card overflow-hidden">
           <SectionHead
             title={`Affected Decisions (${affectedDecisions.length})`}
-            subtitle="Downstream decisions linked to the selected claim"
+            subtitle="Downstream systems impacted by changes to this claim"
             right={
-              <Link href="/impact" className="text-[11px] font-medium text-[#704553] hover:underline">
-                View Impact Atlas
+              <Link href="/impact" className="text-[14.5px] font-semibold text-[#704553] hover:underline">
+                Review Impact →
               </Link>
             }
           />
-          <div className="divide-y divide-[#ddd3cf]">
+          <div className="divide-y divide-[#d4c6bf]">
             {affectedDecisions.length === 0 ? (
-              <div className="p-8 text-center text-[12px] text-[#8b8085]">
+              <div className="p-8 text-center text-[15.5px] text-[#685c63]">
                 No downstream decisions linked to this memory.
               </div>
             ) : (
               affectedDecisions.map((d) => (
-                <div
-                  key={d.id}
-                  className="flex items-center justify-between gap-2 px-4 py-3"
-                >
-                  <div className="flex items-center gap-2">
-                    <ShieldAlert size={14} className="text-[#b58a49]" />
-                    <span className="text-[12.5px] font-medium text-[#292229]">{d.title}</span>
+                <div key={d.id} className="flex items-center justify-between gap-3 px-6 py-3.5">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldAlert size={18} className="text-[#8f6728]" />
+                    <span className="text-[16px] font-semibold text-[#261e25]">{d.title}</span>
                   </div>
                   <StatusPill value={d.status} />
                 </div>
@@ -460,7 +505,7 @@ export function EvidencePage() {
         </section>
       </div>
 
-      {/* Optional Band.ai Tom & Jerry Multi-Agent Collaboration */}
+      {/* Step 5: Live Band.ai Tom & Jerry Multi-Agent Collaboration */}
       {memoryId && (
         <CollaborationPanel
           memoryId={memoryId}
@@ -470,6 +515,34 @@ export function EvidencePage() {
           decisions={decisions}
         />
       )}
+
+      {/* Progressive Disclosure: Raw Evidence History */}
+      <DisclosureSection
+        title="View Raw Evidence History"
+        subtitle="Inspect previously submitted evidence records, reliability ratings, and timestamps."
+        badge={`${history.length} records`}
+        icon={<FileText size={20} />}
+      >
+        <div className="max-h-72 divide-y divide-[#d4c6bf] overflow-y-auto rounded-xl border border-[#d4c6bf] bg-[#fffcfa]">
+          {history.length === 0 ? (
+            <div className="p-8 text-center text-[15.5px] text-[#685c63]">
+              No evidence observations recorded yet.
+            </div>
+          ) : (
+            history.slice(0, 12).map((ev) => (
+              <div key={ev.id} className="px-5 py-4 text-[15.5px]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <StatusPill value={ev.contradiction_assessment} />
+                  <span className="font-mono-tabular text-[13.5px] text-[#685c63]">
+                    {ev.reliability}% reliability · {formatDateTime(ev.observation_at)}
+                  </span>
+                </div>
+                <p className="mt-2 text-[#261e25]">{ev.content}</p>
+              </div>
+            ))
+          )}
+        </div>
+      </DisclosureSection>
     </div>
   );
 }
