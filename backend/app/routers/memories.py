@@ -171,13 +171,18 @@ def recall(request: RecallRequest, db: Session = Depends(get_db)):
                 "validity_score": expiry["validity_score"],
             })
         else:
-            reason = f"Authoritative PostgreSQL status is {match.status or expiry['status']}"
+            effective_status = expiry["status"] if expiry["status"] in ("superseded", "expired", "unverified") else (match.status or expiry["status"])
+            if match.status and match.status != effective_status:
+                reason = f"Computed expiry status is {effective_status} (stored status was {match.status})"
+            else:
+                reason = f"Authoritative status is {effective_status}"
             excluded.append({
                 "text": text,
                 "memory_id": match.id,
                 "title": match.title,
                 "category": match.category,
-                "status": match.status,
+                "status": effective_status,
+                "stored_status": match.status,
                 "calculated_status": expiry["status"],
                 "superseded_by": match.superseded_by,
                 "reason": reason,

@@ -67,6 +67,8 @@ def impact(memory_id: str, db: Session = Depends(get_db)):
         visited.add(source)
         for dep in db.scalars(select(Dependency).where(Dependency.source_memory_id == source)).all():
             target = dep.dependent_memory_or_decision_id
+            if target == memory_id:
+                continue
             target_path = path + [target]
             affected.append(target)
             paths.append(target_path)

@@ -55,43 +55,43 @@ interface NodeCardData extends Record<string, unknown> {
 }
 
 const STATUS_DOT: Record<string, string> = {
-  valid: "#4d6b45",
-  at_risk: "#8f6728",
-  expired: "#923c40",
-  superseded: "#745171",
-  unverified: "#5e575f",
-  active: "#704553",
+  valid: "#067647",
+  at_risk: "#b54708",
+  expired: "#b42318",
+  superseded: "#175cd3",
+  unverified: "#667085",
+  active: "#202d45",
 };
 
 function MemoryFlowNode({ data }: NodeProps) {
   const d = data as NodeCardData;
-  const color = STATUS_DOT[d.status] || "#5e575f";
+  const color = STATUS_DOT[d.status] || "#667085";
 
   const surfaceStyle =
     d.impactRole === "source"
-      ? "border-[#704553] bg-[#fffcfa] ring-4 ring-[#704553]/20"
+      ? "border-[#202d45] bg-[#ffffff] ring-4 ring-[#202d45]/20"
       : d.impactRole === "direct"
-      ? "border-[#923c40] bg-[#fae9ea]"
+      ? "border-[#b42318] bg-[#fef3f2]"
       : d.impactRole === "indirect"
-      ? "border-[#8f6728] bg-[#fbf2e2]"
+      ? "border-[#b54708] bg-[#fffaeb]"
       : d.status === "superseded"
-      ? "border-[#745171] bg-[#f3ebf4]"
-      : "border-[#b8a59c] bg-[#fffcfa]";
+      ? "border-[#175cd3] bg-[#eff8ff]"
+      : "border-[#d1d5db] bg-[#ffffff]";
 
   return (
     <div
-      className={`flex flex-col items-center justify-center rounded-2xl border-2 px-4 py-3.5 text-center shadow-sm transition ${surfaceStyle}`}
+      className={`flex flex-col items-center justify-center rounded-lg border px-4 py-3.5 text-center shadow-sm transition ${surfaceStyle}`}
       style={{ width: 210, minHeight: 98 }}
     >
-      <Handle type="target" position={Position.Left} className="!h-2.5 !w-2.5 !bg-[#ad8793]" />
-      <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#534750]">
+      <Handle type="target" position={Position.Left} className="!h-2.5 !w-2.5 !bg-[#9ca3af]" />
+      <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[#475467]">
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: color }} />
         {d.status.replace(/_/g, " ")}
       </div>
-      <div className="mt-1.5 line-clamp-2 text-[14.5px] font-semibold leading-snug text-[#261e25]">
+      <div className="mt-1.5 line-clamp-2 text-[14.5px] font-semibold leading-snug text-[#202d45]">
         {formatMemoryTitle(d.label).replace(/^FICTIONAL DEMO:\s*/i, "")}
       </div>
-      <Handle type="source" position={Position.Right} className="!h-2.5 !w-2.5 !bg-[#704553]" />
+      <Handle type="source" position={Position.Right} className="!h-2.5 !w-2.5 !bg-[#202d45]" />
     </div>
   );
 }
@@ -100,24 +100,24 @@ function DecisionFlowNode({ data }: NodeProps) {
   const d = data as NodeCardData;
   const surfaceStyle =
     d.impactRole === "direct"
-      ? "border-[#923c40] bg-[#fae9ea]"
+      ? "border-[#b42318] bg-[#fef3f2]"
       : d.impactRole === "indirect"
-      ? "border-[#8f6728] bg-[#fbf2e2]"
-      : "border-[#b98e7d] bg-[#fffcfa]";
+      ? "border-[#b54708] bg-[#fffaeb]"
+      : "border-[#9ca3af] bg-[#ffffff]";
 
   return (
     <div
-      className={`rounded-xl border-2 px-4 py-3.5 shadow-sm transition ${surfaceStyle}`}
+      className={`rounded-lg border px-4 py-3.5 shadow-sm transition ${surfaceStyle}`}
       style={{ width: 226 }}
     >
-      <Handle type="target" position={Position.Left} className="!h-2.5 !w-2.5 !bg-[#704553]" />
+      <Handle type="target" position={Position.Left} className="!h-2.5 !w-2.5 !bg-[#202d45]" />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[12px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
+        <span className="text-[12px] font-semibold uppercase tracking-[0.09em] text-[#202d45]">
           Decision
         </span>
         <StatusPill value={d.status} />
       </div>
-      <div className="mt-1.5 text-[14.5px] font-semibold leading-snug text-[#261e25]">
+      <div className="mt-1.5 text-[14.5px] font-semibold leading-snug text-[#202d45]">
         {d.label.replace(/^FICTIONAL DEMO:\s*/i, "")}
       </div>
     </div>
@@ -362,14 +362,14 @@ export function ImpactPage() {
           type: "bezier",
           animated: highlighted,
           style: {
-            stroke: highlighted ? "#704553" : "#b98e7d",
+            stroke: highlighted ? "#202d45" : "#9ca3af",
             strokeWidth: highlighted ? 2.5 : 1.75,
           },
-          labelStyle: { fontSize: 12, fill: "#534750", fontWeight: 600 },
-          labelBgStyle: { fill: "#faf7f4", fillOpacity: 0.92 },
+          labelStyle: { fontSize: 12, fill: "#475467", fontWeight: 600 },
+          labelBgStyle: { fill: "#f8f9fc", fillOpacity: 0.92 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: highlighted ? "#704553" : "#b98e7d",
+            color: highlighted ? "#202d45" : "#9ca3af",
           },
         };
       });
@@ -427,8 +427,6 @@ export function ImpactPage() {
         eyebrow="Downstream Decision Intelligence"
         title="Impact Atlas"
         subtitle="See which business or engineering decisions depend on changing knowledge, inspect consequences in plain language, and explore multi-hop dependency paths."
-        artworkSrc="/visuals/impact-neural-topology.png"
-        artworkAlt="Organic dendritic arborization branching into downstream pathways"
         actions={
           <>
             <button
@@ -444,7 +442,7 @@ export function ImpactPage() {
               onClick={() => setShowLinkForm((v) => !v)}
               className="btn"
             >
-              <GitFork size={17} className="text-[#704553]" />
+              <GitFork size={17} className="text-[#202d45]" />
               {showLinkForm ? "Hide Linker" : "Link Dependency"}
             </button>
             <button type="button" onClick={loadAtlas} className="btn">
@@ -478,9 +476,9 @@ export function ImpactPage() {
       <section className="surface-card flex flex-wrap items-center justify-between gap-4 p-6">
         <div className="flex items-start gap-3.5">
           {exposedCount > 0 ? (
-            <AlertTriangle size={24} className="mt-0.5 shrink-0 text-[#8f6728]" />
+            <AlertTriangle size={24} className="mt-0.5 shrink-0 text-[#b54708]" />
           ) : (
-            <CheckCircle2 size={24} className="mt-0.5 shrink-0 text-[#4d6b45]" />
+            <CheckCircle2 size={24} className="mt-0.5 shrink-0 text-[#067647]" />
           )}
           <div>
             <h2 className="editorial-section-title">
@@ -488,7 +486,7 @@ export function ImpactPage() {
                 ? `${exposedCount} Decision${exposedCount === 1 ? "" : "s"} Exposed to Upstream Knowledge Changes`
                 : "All Tracked Decisions Currently Have Healthy Upstream Support"}
             </h2>
-            <p className="mt-1 text-[16px] text-[#534750]">
+            <p className="mt-1 text-[16px] text-[#475467]">
               {graph.edges.length} verified dependency relationships tracked across{" "}
               {decisions.length} operational decisions.
             </p>
@@ -502,8 +500,8 @@ export function ImpactPage() {
       {/* Optional Link Dependency Composer */}
       {showLinkForm && (
         <section className="interactive-card selected p-6">
-          <h3 className="text-[20px] font-semibold text-[#261e25]">Create Dependency Edge</h3>
-          <p className="mt-1 text-[15px] text-[#685c63]">
+          <h3 className="text-[20px] font-semibold text-[#202d45]">Create Dependency Edge</h3>
+          <p className="mt-1 text-[15px] text-[#667085]">
             Connect a source memory to any dependent decision or downstream memory.
           </p>
           <form onSubmit={handleAddDependency} className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -516,7 +514,7 @@ export function ImpactPage() {
               >
                 {memories.map((m) => (
                   <option key={m.id} value={m.id}>
-                    {m.title}
+                    {formatMemoryTitle(m.title)}
                   </option>
                 ))}
               </select>
@@ -538,7 +536,7 @@ export function ImpactPage() {
                 <optgroup label="Memories">
                   {memories.map((m) => (
                     <option key={m.id} value={m.id}>
-                      Memory: {m.title}
+                      Memory: {formatMemoryTitle(m.title)}
                     </option>
                   ))}
                 </optgroup>
@@ -570,7 +568,7 @@ export function ImpactPage() {
       <section className="space-y-4">
         <div className="px-1">
           <h2 className="editorial-section-title">Affected Decisions &amp; Consequences</h2>
-          <p className="mt-1 text-[16px] text-[#534750]">
+          <p className="mt-1 text-[16px] text-[#475467]">
             Prioritized list of operational decisions, upstream memory links, and recommended steps.
           </p>
         </div>
@@ -582,30 +580,30 @@ export function ImpactPage() {
               <div
                 key={decision.id}
                 className={`interactive-card flex flex-col justify-between p-6 ${
-                  decision.status === "at_risk" ? "border-[#dbbe89] bg-[#fffdf9]" : ""
+                  decision.status === "at_risk" ? "border-[#fedf89] bg-[#fffbeb]" : ""
                 }`}
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 text-[14px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
+                    <span className="flex items-center gap-2 text-[14px] font-semibold uppercase tracking-[0.09em] text-[#202d45]">
                       <ShieldAlert size={16} />
                       Decision
                     </span>
                     <StatusPill value={decision.status} />
                   </div>
-                  <h3 className="mt-2.5 text-[22px] font-semibold text-[#261e25]">
+                  <h3 className="mt-2.5 text-[22px] font-semibold text-[#202d45]">
                     {decision.title}
                   </h3>
-                  <p className="mt-2 text-[15.5px] leading-relaxed text-[#534750]">
+                  <p className="mt-2 text-[15.5px] leading-relaxed text-[#475467]">
                     {decision.description || recommendation}
                   </p>
 
                   {sources.length > 0 && (
-                    <div className="mt-4 rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-3.5 text-[14.5px]">
-                      <div className="font-semibold text-[#261e25]">
+                    <div className="mt-4 rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-3.5 text-[14.5px]">
+                      <div className="font-semibold text-[#202d45]">
                         Direct Upstream Dependencies ({sources.length}):
                       </div>
-                      <ul className="mt-1.5 space-y-1 text-[#534750]">
+                      <ul className="mt-1.5 space-y-1 text-[#475467]">
                         {sources.map(({ dep, memory }) => (
                           <li key={dep.id} className="flex items-center justify-between gap-2">
                             <span className="truncate">
@@ -618,12 +616,12 @@ export function ImpactPage() {
                     </div>
                   )}
 
-                  <div className="mt-3 text-[15px] font-medium text-[#704553]">
+                  <div className="mt-3 text-[15px] font-medium text-[#202d45]">
                     Recommended action: {recommendation}
                   </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#e3d7d1] pt-4">
+                <div className="mt-5 flex flex-wrap gap-2.5 border-t border-[#e5e7eb] pt-4">
                   <button
                     type="button"
                     onClick={() => focusGraphForNode(firstSourceId || decision.id)}
@@ -660,18 +658,18 @@ export function ImpactPage() {
               {/* Warm Ivory React Flow Canvas */}
               <section className="surface-card overflow-hidden">
                 <div className="section-header flex-wrap">
-                  <div className="flex flex-wrap items-center gap-4 text-[13.5px] font-medium text-[#534750]">
+                  <div className="flex flex-wrap items-center gap-4 text-[13.5px] font-medium text-[#475467]">
                     <span className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-full bg-[#4d6b45]" /> Memory
+                      <span className="h-3 w-3 rounded-full bg-[#067647]" /> Memory
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-[3px] bg-[#704553]" /> Decision
+                      <span className="h-3 w-3 rounded-[3px] bg-[#202d45]" /> Decision
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-full bg-[#923c40]" /> Direct Impact
+                      <span className="h-3 w-3 rounded-full bg-[#b42318]" /> Direct Impact
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <span className="h-3 w-3 rounded-full bg-[#8f6728]" /> Indirect Impact
+                      <span className="h-3 w-3 rounded-full bg-[#b54708]" /> Indirect Impact
                     </span>
                   </div>
 
@@ -697,7 +695,7 @@ export function ImpactPage() {
 
                 <div
                   className="expiry-reactflow h-[540px] w-full"
-                  style={{ backgroundColor: "#faf7f4" }}
+                  style={{ backgroundColor: "#f8f9fc" }}
                 >
                   <ReactFlowProvider>
                     <ReactFlow
@@ -707,14 +705,14 @@ export function ImpactPage() {
                       nodeTypes={nodeTypes}
                       fitView
                       fitViewOptions={{ padding: 0.2 }}
-                      style={{ backgroundColor: "#faf7f4" }}
+                      style={{ backgroundColor: "#f8f9fc" }}
                       onNodeClick={(_, node) => setSelectedId(node.id)}
                     >
                       <FitViewSync nodeCount={flowNodes.length} openKey={graphOpen} />
                       <Background
-                        bgColor="#faf7f4"
+                        bgColor="#f8f9fc"
                         variant={BackgroundVariant.Dots}
-                        color="#d3c6bf"
+                        color="#d1d5db"
                         gap={22}
                         size={1.2}
                       />
@@ -732,49 +730,49 @@ export function ImpactPage() {
                     subtitle={selectedNode ? `${selectedNode.type} node` : "Click any node"}
                   />
                   {!selectedNode ? (
-                    <div className="p-8 text-center text-[15px] text-[#685c63]">
+                    <div className="p-8 text-center text-[15px] text-[#667085]">
                       Select any node to trace direct and indirect impact paths.
                     </div>
                   ) : (
                     <div className="space-y-4 p-5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[13px] font-semibold uppercase tracking-[0.11em] text-[#685c63]">
+                        <span className="text-[13px] font-semibold uppercase tracking-[0.11em] text-[#667085]">
                           {selectedNode.type}
                         </span>
                         <StatusPill value={selectedNode.status} />
                       </div>
-                      <h2 className="font-serif-editorial text-[26px] leading-snug text-[#261e25]">
+                      <h2 className="font-semibold tracking-tight text-[26px] leading-snug text-[#202d45]">
                         {selectedNode.label.replace(/^FICTIONAL DEMO:\s*/i, "")}
                       </h2>
 
                       {selectedNode.type === "memory" && impact && (
                         <>
                           <div className="grid grid-cols-2 gap-3">
-                            <div className="rounded-xl border border-[#dcabae] bg-[#fae9ea] p-3.5">
-                              <div className="text-[13px] font-semibold text-[#8e3e41]">
+                            <div className="rounded-lg border border-[#fecdca] bg-[#fef3f2] p-3.5">
+                              <div className="text-[13px] font-semibold text-[#b42318]">
                                 Direct Impact
                               </div>
-                              <div className="font-mono-tabular mt-1 text-[24px] font-semibold text-[#7a3134]">
+                              <div className="font-mono-tabular mt-1 text-[24px] font-semibold text-[#b42318]">
                                 {directSet.size}
                               </div>
                             </div>
-                            <div className="rounded-xl border border-[#dbbe89] bg-[#fbf2e2] p-3.5">
-                              <div className="text-[13px] font-semibold text-[#8c672c]">
+                            <div className="rounded-lg border border-[#fedf89] bg-[#fffaeb] p-3.5">
+                              <div className="text-[13px] font-semibold text-[#b54708]">
                                 Indirect Impact
                               </div>
-                              <div className="font-mono-tabular mt-1 text-[24px] font-semibold text-[#7a5822]">
+                              <div className="font-mono-tabular mt-1 text-[24px] font-semibold text-[#b54708]">
                                 {indirectSet.size}
                               </div>
                             </div>
                           </div>
 
                           <div>
-                            <div className="mb-2 flex items-center justify-between text-[13px] font-semibold uppercase tracking-[0.1em] text-[#685c63]">
+                            <div className="mb-2 flex items-center justify-between text-[13px] font-semibold uppercase tracking-[0.1em] text-[#667085]">
                               <span>Impact Paths ({impact.paths.length})</span>
                               <span>{impact.cycles_protected ? "Cycle-safe" : ""}</span>
                             </div>
                             {impact.paths.length === 0 ? (
-                              <div className="rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4 text-[14.5px] text-[#685c63]">
+                              <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-4 text-[14.5px] text-[#667085]">
                                 No downstream dependencies recorded from this memory.
                               </div>
                             ) : (
@@ -782,16 +780,16 @@ export function ImpactPage() {
                                 {impact.paths.map((path, idx) => (
                                   <div
                                     key={idx}
-                                    className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#d4c6bf] bg-[#faf7f4] px-3 py-2.5 text-[14px]"
+                                    className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] px-3 py-2.5 text-[14px]"
                                   >
                                     {path.map((pid, j) => (
                                       <React.Fragment key={`${pid}-${j}`}>
-                                        {j > 0 && <span className="text-[#ad8793]">→</span>}
+                                        {j > 0 && <span className="text-[#9ca3af]">→</span>}
                                         <span
                                           className={
                                             j === path.length - 1
-                                              ? "font-semibold text-[#704553]"
-                                              : "text-[#534750]"
+                                              ? "font-semibold text-[#202d45]"
+                                              : "text-[#475467]"
                                           }
                                         >
                                           {(nodeLabelMap.get(pid) || pid.slice(0, 8)).replace(
@@ -815,13 +813,13 @@ export function ImpactPage() {
                 {deps.length > 0 && (
                   <div className="surface-card overflow-hidden">
                     <SectionHead title={`Stored Edges (${deps.length})`} />
-                    <div className="max-h-56 divide-y divide-[#d4c6bf] overflow-y-auto">
+                    <div className="max-h-56 divide-y divide-[#e5e7eb] overflow-y-auto">
                       {deps.map((d) => (
                         <div
                           key={d.id}
                           className="flex items-center justify-between gap-2 px-4 py-2.5 text-[14px]"
                         >
-                          <div className="min-w-0 truncate text-[#534750]">
+                          <div className="min-w-0 truncate text-[#475467]">
                             {(
                               nodeLabelMap.get(d.source_memory_id) || d.source_memory_id.slice(0, 8)
                             ).replace(/^FICTIONAL DEMO:\s*/i, "")}{" "}
@@ -834,7 +832,7 @@ export function ImpactPage() {
                           <button
                             type="button"
                             onClick={() => handleDeleteDep(d.id)}
-                            className="rounded-lg p-1.5 text-[#685c63] hover:bg-[#fae9ea] hover:text-[#923c40]"
+                            className="rounded-lg p-1.5 text-[#667085] hover:bg-[#fef3f2] hover:text-[#b42318]"
                             title="Delete dependency"
                           >
                             <Trash2 size={15} />

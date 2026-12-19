@@ -112,8 +112,6 @@ export function LearningPage() {
         eyebrow="Adaptive Experience Memory"
         title="Learning Lab"
         subtitle="See what EXPIRY has learned from past verification successes and failures—and how Hindsight adjusts how often similar claims should be re-checked."
-        artworkSrc="/visuals/learning-plasticity-cortex.png"
-        artworkAlt="Organic remodeling neural filaments adapting pathways"
         actions={
           <>
             <button
@@ -126,7 +124,7 @@ export function LearningPage() {
               {recalculating ? "Recalling Hindsight…" : "Recalculate Policy"}
             </button>
             <Link href="/demo" className="btn">
-              <FlaskConical size={18} className="text-[#704553]" />
+              <FlaskConical size={18} className="text-[#202d45]" />
               Generate Demo Experience
             </Link>
           </>
@@ -187,24 +185,24 @@ export function LearningPage() {
         </div>
 
         {/* Before -> After Plain-English Card */}
-        <div className="mt-6 grid grid-cols-1 items-center gap-5 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-6 md:grid-cols-[1fr_auto_1fr]">
+        <div className="featured-butter-panel mt-5 grid grid-cols-1 items-center gap-5 p-5 md:grid-cols-[1fr_auto_1fr]">
           <div>
-            <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#685c63]">
+            <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#667085]">
               Previous Check Cadence
             </div>
-            <div className="font-mono-tabular mt-1.5 text-[36px] font-semibold text-[#261e25]">
+            <div className="font-mono-tabular mt-1.5 text-[36px] font-semibold text-[#202d45]">
               {beforeDays} <span className="text-[18px] font-normal">days</span>
             </div>
           </div>
 
           <div className="flex flex-col items-center">
-            <ArrowRight size={26} className="text-[#704553]" />
+            <ArrowRight size={26} className="text-[#202d45]" />
             {pctDelta !== 0 && (
               <span
                 className={`font-mono-tabular mt-2 rounded-full px-3 py-1 text-[13px] font-semibold ${
                   pctDelta < 0
-                    ? "bg-[#fbf2e2] text-[#8f6728]"
-                    : "bg-[#edf4eb] text-[#4d6b45]"
+                    ? "bg-[#fffaeb] text-[#b54708]"
+                    : "bg-[#ecfdf3] text-[#067647]"
                 }`}
               >
                 {pctDelta > 0 ? `+${pctDelta}%` : `${pctDelta}%`}
@@ -213,10 +211,10 @@ export function LearningPage() {
           </div>
 
           <div className="md:text-right">
-            <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
+            <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#202d45]">
               {result?.influenced_by_hindsight ? "Adapted by Hindsight" : "Recommended Cadence"}
             </div>
-            <div className="font-mono-tabular mt-1.5 text-[36px] font-semibold text-[#704553]">
+            <div className="font-mono-tabular mt-1.5 text-[36px] font-semibold text-[#202d45]">
               {afterDays} <span className="text-[18px] font-normal">days</span>
             </div>
           </div>
@@ -224,30 +222,30 @@ export function LearningPage() {
 
         {/* Plain-English Explanation + Recommended Next Action */}
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <div className="rounded-xl border border-[#d4c6bf] bg-[#fffcfa] p-5">
-            <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#ffffff] p-5">
+            <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#202d45]">
               What EXPIRY Learned
             </div>
-            <p className="mt-2 text-[16.5px] leading-relaxed text-[#261e25]">
+            <p className="mt-2 text-[16.5px] leading-relaxed text-[#202d45]">
               {result?.learning_rationale ||
                 activeProfile?.learning_explanation ||
                 plainEnglishSummary}
             </p>
-            <p className="mt-2 text-[15px] text-[#685c63]">{plainEnglishSummary}</p>
+            <p className="mt-2 text-[15px] text-[#667085]">{plainEnglishSummary}</p>
           </div>
 
-          <div className="flex flex-col justify-between rounded-xl border border-[#d4c6bf] bg-[#fffcfa] p-5">
+          <div className="flex flex-col justify-between rounded-lg border border-[#e5e7eb] bg-[#ffffff] p-5">
             <div>
-              <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
+              <div className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#202d45]">
                 Recommended Next Actions
               </div>
-              <ul className="mt-2 space-y-2 text-[15.5px] text-[#534750]">
+              <ul className="mt-2 space-y-2 text-[15.5px] text-[#475467]">
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#4d6b45]" />
+                  <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#067647]" />
                   <span>Preview how this cadence changes future risk in Time Simulator.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#4d6b45]" />
+                  <CheckCircle2 size={17} className="mt-1 shrink-0 text-[#067647]" />
                   <span>Submit fresh evidence if any record in this category changed.</span>
                 </li>
               </ul>
@@ -266,11 +264,11 @@ export function LearningPage() {
         {/* Actual Recalled Excerpts */}
         {result && (
           <div className="mt-5">
-            <div className="mb-2.5 text-[13.5px] font-semibold uppercase tracking-[0.1em] text-[#685c63]">
+            <div className="mb-2.5 text-[13.5px] font-semibold uppercase tracking-[0.1em] text-[#667085]">
               Recalled Hindsight Experiences ({result.supporting_experience_excerpts.length})
             </div>
             {result.supporting_experience_excerpts.length === 0 ? (
-              <div className="rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4 text-[15px] text-[#685c63]">
+              <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-4 text-[15px] text-[#667085]">
                 No relevant Hindsight excerpts matched this category; existing policy preserved.
               </div>
             ) : (
@@ -278,7 +276,7 @@ export function LearningPage() {
                 {result.supporting_experience_excerpts.map((excerpt, i) => (
                   <blockquote
                     key={i}
-                    className="m-0 rounded-r-xl border-l-4 border-[#745171] bg-[#faf7f4] px-4 py-3 text-[15.5px] leading-relaxed text-[#534750]"
+                    className="m-0 rounded-r-lg border border-l-4 border-[#c2d0f2] border-l-[#202d45] bg-[#eef2fc] px-4 py-3 text-[13.5px] leading-relaxed text-[#202d45]"
                   >
                     {excerpt}
                   </blockquote>
@@ -307,9 +305,9 @@ export function LearningPage() {
                 </button>
               }
             />
-            <div className="divide-y divide-[#d4c6bf]">
+            <div className="divide-y divide-[#e5e7eb]">
               {profiles.length === 0 ? (
-                <div className="p-8 text-center text-[15px] text-[#685c63]">
+                <div className="p-8 text-center text-[15px] text-[#667085]">
                   No category profiles stored yet. Click Recalculate Policy above or run Demo Studio.
                 </div>
               ) : (
@@ -320,15 +318,15 @@ export function LearningPage() {
                       key={p.category}
                       type="button"
                       onClick={() => setCategory(p.category)}
-                      className={`flex w-full items-center justify-between px-5 py-3.5 text-left transition hover:bg-[#faf7f4] ${
-                        category.toLowerCase() === p.category ? "bg-[#f5ede7]" : ""
+                      className={`flex w-full items-center justify-between px-5 py-3.5 text-left transition hover:bg-[#f8f9fc] ${
+                        category.toLowerCase() === p.category ? "bg-[#f2f4f8]" : ""
                       }`}
                     >
                       <div className="min-w-0 pr-3">
-                        <div className="text-[16px] font-semibold capitalize text-[#261e25]">
+                        <div className="text-[16px] font-semibold capitalize text-[#202d45]">
                           {p.category}
                         </div>
-                        <div className="font-mono-tabular mt-0.5 text-[13.5px] text-[#685c63]">
+                        <div className="font-mono-tabular mt-0.5 text-[13.5px] text-[#667085]">
                           Interval: {p.previous_interval}d → {p.current_recommended_interval}d ·{" "}
                           {p.successful_validations} pass / {p.failed_validations} fail
                         </div>
@@ -336,10 +334,10 @@ export function LearningPage() {
                       <span
                         className={`font-mono-tabular rounded-full px-3 py-1 text-[13.5px] font-semibold ${
                           delta < 0
-                            ? "bg-[#fbf2e2] text-[#8f6728]"
+                            ? "bg-[#fffaeb] text-[#b54708]"
                             : delta > 0
-                            ? "bg-[#edf4eb] text-[#4d6b45]"
-                            : "bg-[#f1edef] text-[#5e575f]"
+                            ? "bg-[#ecfdf3] text-[#067647]"
+                            : "bg-[#f2f4f8] text-[#667085]"
                         }`}
                       >
                         {p.current_recommended_interval}d
@@ -356,9 +354,9 @@ export function LearningPage() {
               title={`Validation & Learning Events (${history.length})`}
               subtitle="Auditable chronological history"
             />
-            <div className="max-h-80 divide-y divide-[#d4c6bf] overflow-y-auto">
+            <div className="max-h-80 divide-y divide-[#e5e7eb] overflow-y-auto">
               {history.length === 0 ? (
-                <div className="p-8 text-center text-[15px] text-[#685c63]">
+                <div className="p-8 text-center text-[15px] text-[#667085]">
                   No validation events recorded yet.
                 </div>
               ) : (
@@ -366,12 +364,12 @@ export function LearningPage() {
                   <div key={evt.id} className="px-5 py-3.5 text-[15px]">
                     <div className="flex items-center justify-between gap-2">
                       <StatusPill value={evt.validation_outcome} />
-                      <span className="font-mono-tabular text-[13px] text-[#685c63]">
+                      <span className="font-mono-tabular text-[13px] text-[#667085]">
                         {formatDateTime(evt.timestamp)}
                       </span>
                     </div>
-                    <div className="mt-1.5 text-[#534750]">
-                      <span className="font-mono-tabular text-[13.5px] text-[#685c63]">
+                    <div className="mt-1.5 text-[#475467]">
+                      <span className="font-mono-tabular text-[13.5px] text-[#667085]">
                         {evt.previous_status || "—"} → {evt.resulting_status}:{" "}
                       </span>
                       {evt.reason || "Validation event"}

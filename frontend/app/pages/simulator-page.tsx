@@ -33,11 +33,11 @@ const HORIZON_PRESETS = [
 ];
 
 const STATUS_META: Array<{ key: string; label: string; color: string }> = [
-  { key: "valid", label: "Valid", color: "#4d6b45" },
-  { key: "at_risk", label: "At Risk", color: "#8f6728" },
-  { key: "expired", label: "Expired", color: "#923c40" },
-  { key: "superseded", label: "Superseded", color: "#745171" },
-  { key: "unverified", label: "Unverified", color: "#5e575f" },
+  { key: "valid", label: "Valid", color: "#067647" },
+  { key: "at_risk", label: "At Risk", color: "#b54708" },
+  { key: "expired", label: "Expired", color: "#b42318" },
+  { key: "superseded", label: "Superseded", color: "#175cd3" },
+  { key: "unverified", label: "Unverified", color: "#667085" },
 ];
 
 function addDaysIso(days: number): string {
@@ -128,8 +128,6 @@ export function SimulatorPage() {
         eyebrow="Read-Only Temporal Observatory"
         title="Time Simulator"
         subtitle="Select any future date to preview which memories will decay, which engineering decisions will become exposed, and what you should re-verify before then—without changing the database."
-        artworkSrc="/visuals/simulator-temporal-strata.png"
-        artworkAlt="Organic undulating horizon strata shifting gently over time"
         actions={
           <button
             type="button"
@@ -165,7 +163,7 @@ export function SimulatorPage() {
       <section className="interactive-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[13.5px] font-semibold uppercase tracking-[0.1em] text-[#685c63]">
+            <span className="mr-1 text-[13.5px] font-semibold uppercase tracking-[0.1em] text-[#667085]">
               Jump Ahead
             </span>
             {HORIZON_PRESETS.map((p) => (
@@ -183,11 +181,11 @@ export function SimulatorPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono-tabular rounded-full border border-[#adc3a6] bg-[#edf4eb] px-3.5 py-1 text-[13px] font-semibold text-[#365030]">
+            <span className="font-mono-tabular rounded-full border border-[#abefc6] bg-[#ecfdf3] px-3.5 py-1 text-[13px] font-semibold text-[#067647]">
               Read-only · database_mutated: {result ? String(result.database_mutated) : "false"}
             </span>
             <div className="flex items-center gap-2">
-              <CalendarClock size={18} className="text-[#704553]" />
+              <CalendarClock size={18} className="text-[#202d45]" />
               <input
                 aria-label="Projected target date"
                 type="date"
@@ -200,14 +198,14 @@ export function SimulatorPage() {
                   );
                   setDaysAhead(diff);
                 }}
-                className="field-input !w-auto font-mono-tabular font-semibold text-[#704553]"
+                className="field-input !w-auto font-mono-tabular font-semibold text-[#202d45]"
               />
             </div>
           </div>
         </div>
 
         <div className="mt-5 flex items-center gap-4">
-          <span className="font-mono-tabular text-[13.5px] font-medium text-[#685c63]">Today</span>
+          <span className="font-mono-tabular text-[13.5px] font-medium text-[#667085]">Today</span>
           <input
             type="range"
             min={1}
@@ -220,9 +218,9 @@ export function SimulatorPage() {
             }}
             onMouseUp={() => runSimulation(dateStr)}
             onTouchEnd={() => runSimulation(dateStr)}
-            className="w-full accent-[#704553]"
+            className="w-full accent-[#202d45]"
           />
-          <span className="font-mono-tabular shrink-0 text-[15px] font-semibold text-[#704553]">
+          <span className="font-mono-tabular shrink-0 text-[15px] font-semibold text-[#202d45]">
             +{daysAhead}d · {formatShortDate(dateStr)}
           </span>
         </div>
@@ -237,16 +235,16 @@ export function SimulatorPage() {
                 title={`Projected Expirations & Risks (${expiringOrRiskMemories.length})`}
                 subtitle={`As of ${formatShortDate(result.future_date)}`}
                 right={
-                  <Link href="/vault" className="text-[14.5px] font-semibold text-[#704553] hover:underline">
+                  <Link href="/vault" className="text-[14.5px] font-semibold text-[#202d45] hover:underline">
                     Open Vault →
                   </Link>
                 }
               />
-              <div className="divide-y divide-[#d4c6bf]">
+              <div className="divide-y divide-[#e5e7eb]">
                 {expiringOrRiskMemories.length === 0 ? (
                   <div className="flex flex-col items-center p-8 text-center">
-                    <CheckCircle2 size={26} className="text-[#4d6b45]" />
-                    <div className="mt-2.5 text-[17px] font-semibold text-[#261e25]">
+                    <CheckCircle2 size={26} className="text-[#067647]" />
+                    <div className="mt-2.5 text-[17px] font-semibold text-[#202d45]">
                       No active memories cross At-Risk or Expired by {formatShortDate(result.future_date)}
                     </div>
                   </div>
@@ -261,16 +259,16 @@ export function SimulatorPage() {
                           <StatusPill value={m.projected.status} />
                           <Link
                             href={`/vault?memory=${encodeURIComponent(m.memory_id)}`}
-                            className="text-[16.5px] font-semibold text-[#261e25] hover:text-[#704553]"
+                            className="text-[16.5px] font-semibold text-[#202d45] hover:text-[#202d45]"
                           >
                             {formatMemoryTitle(m.title)}
                           </Link>
                         </div>
-                        <p className="mt-1.5 text-[15px] text-[#534750]">
+                        <p className="mt-1.5 text-[15px] text-[#475467]">
                           Recommended: {m.projected.recommended_action}
                         </p>
                       </div>
-                      <span className="font-mono-tabular text-[19px] font-semibold text-[#261e25]">
+                      <span className="font-mono-tabular text-[19px] font-semibold text-[#202d45]">
                         {m.projected.validity_score}%
                       </span>
                     </div>
@@ -284,20 +282,20 @@ export function SimulatorPage() {
                 title={`Projected Decision Exposure (${exposedDecisions.length})`}
                 subtitle="Decisions affected if knowledge decays unverified"
                 right={
-                  <Link href="/impact" className="text-[14.5px] font-semibold text-[#704553] hover:underline">
+                  <Link href="/impact" className="text-[14.5px] font-semibold text-[#202d45] hover:underline">
                     Impact Atlas →
                   </Link>
                 }
               />
-              <div className="divide-y divide-[#d4c6bf]">
+              <div className="divide-y divide-[#e5e7eb]">
                 {result.affected_decisions.map((d) => (
                   <div key={d.id} className="px-6 py-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[16.5px] font-semibold text-[#261e25]">{d.title}</span>
+                      <span className="text-[16.5px] font-semibold text-[#202d45]">{d.title}</span>
                       <StatusPill value={d.status} />
                     </div>
                     {d.impacted_by && d.impacted_by.length > 0 && (
-                      <div className="mt-1.5 flex items-start gap-2 text-[14.5px] text-[#8f6728]">
+                      <div className="mt-1.5 flex items-start gap-2 text-[14.5px] text-[#b54708]">
                         <ShieldAlert size={16} className="mt-0.5 shrink-0" />
                         <span>
                           Driven by:{" "}
@@ -333,7 +331,7 @@ export function SimulatorPage() {
                         data={
                           donutData.length
                             ? donutData
-                            : [{ name: "Empty", value: 1, color: "#eee6df" }]
+                            : [{ name: "Empty", value: 1, color: "#e5e7eb" }]
                         }
                         dataKey="value"
                         cx={85}
@@ -343,7 +341,7 @@ export function SimulatorPage() {
                         paddingAngle={2}
                         stroke="none"
                       >
-                        {(donutData.length ? donutData : [{ color: "#eee6df" }]).map(
+                        {(donutData.length ? donutData : [{ color: "#e5e7eb" }]).map(
                           (entry, idx) => (
                             <Cell key={idx} fill={entry.color} />
                           )
@@ -352,10 +350,10 @@ export function SimulatorPage() {
                       <Tooltip />
                     </PieChart>
                     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                      <span className="font-mono-tabular text-[26px] font-semibold leading-none text-[#261e25]">
+                      <span className="font-mono-tabular text-[26px] font-semibold leading-none text-[#202d45]">
                         {validPct}%
                       </span>
-                      <span className="mt-1 text-[13px] text-[#685c63]">Valid</span>
+                      <span className="mt-1 text-[13px] text-[#667085]">Valid</span>
                     </div>
                   </div>
 
@@ -369,15 +367,15 @@ export function SimulatorPage() {
                           key={s.key}
                           className="flex items-center justify-between text-[14.5px]"
                         >
-                          <span className="flex items-center gap-2 text-[#534750]">
+                          <span className="flex items-center gap-2 text-[#475467]">
                             <span
                               className="h-3 w-3 rounded-full"
                               style={{ backgroundColor: s.color }}
                             />
                             {s.label}
                           </span>
-                          <span className="font-mono-tabular font-semibold text-[#261e25]">
-                            {count} <span className="text-[#685c63]">({pct}%)</span>
+                          <span className="font-mono-tabular font-semibold text-[#202d45]">
+                            {count} <span className="text-[#667085]">({pct}%)</span>
                           </span>
                         </div>
                       );
@@ -391,7 +389,7 @@ export function SimulatorPage() {
                   title={`All Projected Memory States (${result.memories.length})`}
                   subtitle="Age, interval window, and score breakdown"
                 />
-                <div className="divide-y divide-[#d4c6bf]">
+                <div className="divide-y divide-[#e5e7eb]">
                   {result.memories.map((m) => (
                     <div
                       key={m.memory_id}
@@ -400,11 +398,11 @@ export function SimulatorPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusPill value={m.projected.status} />
-                          <span className="text-[15.5px] font-semibold text-[#261e25]">
+                          <span className="text-[15.5px] font-semibold text-[#202d45]">
                             {formatMemoryTitle(m.title)}
                           </span>
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[13.5px] text-[#685c63]">
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[13.5px] text-[#667085]">
                           <span>Age: {m.projected.breakdown.age_days}d</span>
                           <span>·</span>
                           <span>Window: {m.projected.breakdown.interval_days}d</span>
@@ -412,7 +410,7 @@ export function SimulatorPage() {
                           <span>{m.projected.reason_codes[0]}</span>
                         </div>
                       </div>
-                      <div className="font-mono-tabular text-[20px] font-semibold text-[#261e25]">
+                      <div className="font-mono-tabular text-[20px] font-semibold text-[#202d45]">
                         {m.projected.validity_score}%
                       </div>
                     </div>

@@ -4,14 +4,12 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Bot,
   Clock3,
   ExternalLink,
-  MessageSquare,
+  Play,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { expiryApi } from "../lib/api";
 import type {
@@ -21,10 +19,11 @@ import type {
   MemoryRecord,
 } from "../lib/types";
 import {
-  DisclosureSection,
+  AgentReport,
+  EmptyState,
   ErrorBanner,
-  SectionHead,
-  StatusPill,
+  LogDrawer,
+  StatusBadge,
   formatDateTime,
   formatMemoryTitle,
 } from "./ui";
@@ -44,12 +43,14 @@ export function CollaborationPanel({
   evidenceContent,
   memories = [],
   decisions,
+  onBridgeStateChange,
 }: {
   memoryId: string;
   evidenceId?: string | null;
   evidenceContent?: string | null;
   memories?: MemoryRecord[];
   decisions?: DecisionRecord[];
+  onBridgeStateChange?: (state: { label: string; dotColor: string }) => void;
 }) {
   const [status, setStatus] = useState<BandStatusResponse | null>(null);
   const [tasks, setTasks] = useState<CollaborationRecord[]>([]);
@@ -58,28 +59,46 @@ export function CollaborationPanel({
   const [launching, setLaunching] = useState(false);
   const [error, setError] = useState("");
 
-  const refreshAll = useCallback(async (targetMemId: string) => {
-    try {
-      const [st, list] = await Promise.all([
-        expiryApi.bandStatus().catch(() => null),
-        expiryApi.collaborations(targetMemId).catch(() => ({ items: [] })),
-      ]);
-      if (st) setStatus(st);
-      const items = list.items || [];
-      setTasks(items);
-      if (items.length > 0) {
-        setActiveTask((prev) =>
-          prev && items.some((t) => t.task_id === prev.task_id)
-            ? items.find((t) => t.task_id === prev.task_id) || items[0]
-            : items[0]
-        );
+  const notifyBridge = useCallback(
+    (st: BandStatusResponse | null, task: CollaborationRecord | null) => {
+      if (!onBridgeStateChange) return;
+      if (task?.status === "running" || task?.status === "pending") {
+        onBridgeStateChange({ label: "Running", dotColor: "#175cd3" });
+      } else if (st?.reachable) {
+        onBridgeStateChange({ label: "Connected", dotColor: "#12b76a" });
+      } else if (st?.configured) {
+        onBridgeStateChange({ label: "Degraded", dotColor: "#f79009" });
       } else {
-        setActiveTask(null);
+        onBridgeStateChange({ label: "Unverified", dotColor: "#9ca3af" });
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to load Band collaboration status.");
-    }
-  }, []);
+    },
+    [onBridgeStateChange]
+  );
+
+  const refreshAll = useCallback(
+    async (targetMemId: string) => {
+      try {
+        const [st, list] = await Promise.all([
+          expiryApi.bandStatus().catch(() => null),
+          expiryApi.collaborations(targetMemId).catch(() => ({ items: [] })),
+        ]);
+        if (st) setStatus(st);
+        const items = list.items || [];
+        setTasks(items);
+        const nextTask =
+          items.length > 0
+            ? activeTask && items.some((t) => t.task_id === activeTask.task_id)
+              ? items.find((t) => t.task_id === activeTask.task_id) || items[0]
+              : items[0]
+            : null;
+        setActiveTask(nextTask);
+        notifyBridge(st, nextTask);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to load Band collaboration status.");
+      }
+    },
+    [activeTask, notifyBridge]
+  );
 
   useEffect(() => {
     if (decisions !== undefined) return;
@@ -106,12 +125,14 @@ export function CollaborationPanel({
       if (st) setStatus(st);
       const items = list.items || [];
       setTasks(items);
-      setActiveTask(items[0] || null);
+      const next = items[0] || null;
+      setActiveTask(next);
+      notifyBridge(st, next);
     });
     return () => {
       active = false;
     };
-  }, [memoryId]);
+  }, [memoryId, notifyBridge]);
 
   // Poll active task while pending or running
   useEffect(() => {
@@ -126,11 +147,12 @@ export function CollaborationPanel({
           setTasks((prev) =>
             prev.map((t) => (t.task_id === updated.task_id ? updated : t))
           );
+          notifyBridge(status, updated);
         })
         .catch(() => {});
     }, 2000);
     return () => clearInterval(timer);
-  }, [activeTask]);
+  }, [activeTask, status, notifyBridge]);
 
   async function handleRun(force = false) {
     if (!memoryId) return;
@@ -145,6 +167,7 @@ export function CollaborationPanel({
       });
       setActiveTask(task);
       setTasks((prev) => [task, ...prev.filter((t) => t.task_id !== task.task_id)]);
+      notifyBridge(status, task);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to start Band collaboration.");
     } finally {
@@ -159,6 +182,7 @@ export function CollaborationPanel({
       const task = await expiryApi.retryCollaboration(taskId);
       setActiveTask(task);
       setTasks((prev) => [task, ...prev]);
+      notifyBridge(status, task);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to retry collaboration.");
     } finally {
@@ -168,352 +192,337 @@ export function CollaborationPanel({
 
   const tomAgent = status?.agents?.find((a) => a.handle.includes("tom"));
   const jerryAgent = status?.agents?.find((a) => a.handle.includes("jerry"));
+  const isRunning = activeTask?.status === "running" || activeTask?.status === "pending";
+  const bridgeDotClass = isRunning
+    ? "bg-[#175cd3]"
+    : status?.reachable
+    ? "bg-[#12b76a]"
+    : status?.configured
+    ? "bg-[#f79009]"
+    : "bg-[#9ca3af]";
 
   return (
     <section id="collaboration" className="surface-card overflow-hidden">
-      <SectionHead
-        title="Band.ai Multi-Agent Collaboration"
-        subtitle="Advisory claim review by @pramikaranjith/tom and downstream impact triage by @pramikaranjith/jerry — authoritative DB rules remain separate."
-        right={
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => refreshAll(memoryId)}
-              className="btn btn-sm"
-              title="Refresh Band agent connection status"
-            >
-              <RefreshCw size={15} />
-              Refresh
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRun(false)}
-              disabled={
-                launching ||
-                !memoryId ||
-                activeTask?.status === "running" ||
-                activeTask?.status === "pending"
-              }
-              className="btn btn-primary !whitespace-normal text-center"
-            >
-              <Sparkles size={17} />
-              {launching
-                ? "Dispatching…"
-                : activeTask?.status === "running" || activeTask?.status === "pending"
-                ? "Agents Collaborating…"
-                : "Run Collaborative Analysis"}
-            </button>
-          </div>
-        }
-      />
-
-      <div className="space-y-5 p-6">
-        <ErrorBanner message={error} />
-
-        {/* Real Agent Presence Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] px-4 py-3 text-[15px]">
-          <div className="flex flex-wrap items-center gap-5">
-            <div className="flex items-center gap-2.5">
-              <Bot size={18} className="text-[#704553]" />
-              <span className="font-semibold text-[#261e25]">Band Bridge:</span>
-              <StatusPill
-                value={
-                  status?.reachable ? "connected" : status?.configured ? "degraded" : "unverified"
-                }
-              />
-            </div>
-
-            <div className="flex items-center gap-2 text-[14.5px]">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  tomAgent?.online ? "bg-[#4d6b45]" : "bg-[#685c63]"
-                }`}
-              />
-              <span className="font-mono-tabular font-medium text-[#261e25]">
-                {tomAgent?.handle || "@pramikaranjith/tom"}
-              </span>
-              <span className="text-[#685c63]">
-                ({tomAgent?.online ? "online" : tomAgent?.found ? "offline" : "unverified"})
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 text-[14.5px]">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  jerryAgent?.online ? "bg-[#4d6b45]" : "bg-[#685c63]"
-                }`}
-              />
-              <span className="font-mono-tabular font-medium text-[#261e25]">
-                {jerryAgent?.handle || "@pramikaranjith/jerry"}
-              </span>
-              <span className="text-[#685c63]">
-                ({jerryAgent?.online ? "online" : jerryAgent?.found ? "offline" : "unverified"})
-              </span>
-            </div>
-          </div>
-
-          {status && !status.configured && (
-            <span className="text-[14px] text-[#8f6728]">
-              BAND_API_KEY not configured on server — deterministic validation remains unaffected.
+      {/* CI/CD Check Panel Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#e5e7eb] bg-[#f8f9fc] px-4 py-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <span className={`h-2 w-2 shrink-0 rounded-full ${bridgeDotClass}`} />
+          <span className="text-[13px] font-semibold text-[#202d45]">Band Bridge</span>
+          <StatusBadge
+            value={
+              isRunning
+                ? "running"
+                : status?.reachable
+                ? "connected"
+                : status?.configured
+                ? "degraded"
+                : "unverified"
+            }
+          />
+          {activeTask && (
+            <span className="font-mono-tabular rounded-[4px] border border-[#e5e7eb] bg-white px-1.5 py-0.5 text-[11px] text-[#475467]">
+              {activeTask.task_id.slice(0, 8)}
             </span>
           )}
-          {status?.configured && status.error && (
-            <span className="text-[14px] text-[#923c40]">{status.error}</span>
+          {activeTask?.duration_ms !== null && activeTask?.duration_ms !== undefined && (
+            <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] text-[#667085]">
+              <Clock3 size={11} />
+              {(activeTask.duration_ms / 1000).toFixed(1)}s
+            </span>
           )}
         </div>
 
-        {/* Active Task View */}
-        {!activeTask ? (
-          <div className="rounded-xl border-2 border-dashed border-[#d4c6bf] bg-[#faf7f4] p-7 text-center text-[16px] text-[#534750]">
-            Click <strong>Run Collaborative Analysis</strong> to dispatch this memory &amp; evidence to{" "}
-            <strong>Tom</strong>, who validates the claim and delegates downstream impact analysis to{" "}
-            <strong>Jerry</strong>.
-          </div>
-        ) : (
-          <div className="space-y-5">
-            {/* Task Progress Header — strictly separate from knowledge validity verdicts */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#d4c6bf] bg-[#fffcfa] p-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-[13.5px] font-semibold uppercase tracking-[0.09em] text-[#685c63]">
-                  Task Execution:
-                </span>
-                <StatusPill value={activeTask.status} />
-                <span className="font-mono-tabular text-[14px] text-[#534750]">
-                  Task {activeTask.task_id.slice(0, 8)}
-                </span>
-                {activeTask.duplicate && (
-                  <span className="rounded-full border border-[#d4c6bf] bg-[#faf7f4] px-3 py-0.5 text-[13px] font-medium text-[#534750]">
-                    Deduplicated
-                  </span>
-                )}
-                {activeTask.duration_ms !== null && activeTask.duration_ms !== undefined && (
-                  <span className="inline-flex items-center gap-1.5 font-mono-tabular text-[14px] text-[#685c63]">
-                    <Clock3 size={15} />
-                    {(activeTask.duration_ms / 1000).toFixed(1)}s
-                  </span>
-                )}
-                <span className="text-[14px] text-[#685c63]">
-                  Hindsight: <strong className="text-[#261e25]">{activeTask.hindsight_sync_status}</strong>
-                </span>
-              </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => refreshAll(memoryId)}
+            className="btn btn-sm"
+            title="Refresh Band agent status"
+          >
+            <RefreshCw size={12} />
+            Refresh
+          </button>
+          {activeTask?.band_room_url && (
+            <a
+              href={activeTask.band_room_url}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-sm"
+            >
+              Open Band Room
+              <ExternalLink size={12} />
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => handleRun(false)}
+            disabled={launching || !memoryId || isRunning}
+            className="btn btn-primary btn-sm"
+          >
+            <Play size={12} />
+            {launching
+              ? "Dispatching…"
+              : isRunning
+              ? "Running…"
+              : "Run Analysis"}
+          </button>
+        </div>
+      </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                {activeTask.band_room_url && (
-                  <a
-                    href={activeTask.band_room_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-sm"
-                  >
-                    Open Band Room
-                    <ExternalLink size={14} />
-                  </a>
-                )}
-                {activeTask.status === "completed" && (
-                  <Link href="/impact" className="btn btn-primary btn-sm">
-                    Inspect Impact Atlas <ArrowRight size={15} />
-                  </Link>
-                )}
+      <div className="space-y-3 p-4">
+        <ErrorBanner message={error} />
+
+        {/* Subtle Agent Presence & Task Metadata Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e5e7eb] pb-2.5 text-[11.5px] text-[#667085]">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-1.5 font-mono-tabular">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  tomAgent?.online ? "bg-[#12b76a]" : "bg-[#9ca3af]"
+                }`}
+              />
+              {tomAgent?.handle || "@pramikaranjith/tom"}
+              <span className="text-[#9ca3af]">
+                {tomAgent?.online ? "online" : tomAgent?.found ? "offline" : "—"}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono-tabular">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  jerryAgent?.online ? "bg-[#12b76a]" : "bg-[#9ca3af]"
+                }`}
+              />
+              {jerryAgent?.handle || "@pramikaranjith/jerry"}
+              <span className="text-[#9ca3af]">
+                {jerryAgent?.online ? "online" : jerryAgent?.found ? "offline" : "—"}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {activeTask && (
+              <>
+                <span className="inline-flex items-center gap-1.5">
+                  Task: <StatusBadge value={activeTask.status} />
+                </span>
+                <span className="font-mono-tabular">
+                  Hindsight:{" "}
+                  <strong className="font-semibold text-[#202d45]">
+                    {activeTask.hindsight_sync_status}
+                  </strong>
+                </span>
+              </>
+            )}
+            {status && !status.configured && (
+              <span className="text-[#b54708]">
+                BAND_API_KEY not configured — deterministic checks unaffected.
+              </span>
+            )}
+            {status?.configured && status.error && (
+              <span className="text-[#b42318]">{status.error}</span>
+            )}
+          </div>
+        </div>
+
+        {!activeTask ? (
+          <EmptyState
+            title="No collaborative review run for this claim yet"
+            description="Run Analysis dispatches this memory and evidence to Tom for knowledge validation and Jerry for downstream dependency triage."
+          />
+        ) : (
+          <div className="space-y-3">
+            {activeTask.error_detail && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-[#fecdca] bg-[#fef3f2] px-3 py-2 text-[12.5px] text-[#b42318]">
+                <div className="flex items-start gap-2">
+                  <ShieldAlert size={14} className="mt-0.5 shrink-0" />
+                  <span>
+                    <strong className="font-semibold">Collaboration {activeTask.status}:</strong>{" "}
+                    {activeTask.error_detail}
+                  </span>
+                </div>
                 {(activeTask.status === "failed" || activeTask.status === "timed_out") && (
                   <button
                     type="button"
                     onClick={() => handleRetry(activeTask.task_id)}
                     disabled={launching}
-                    className="btn btn-primary btn-sm"
+                    className="btn btn-sm"
                   >
-                    <RotateCcw size={14} />
+                    <RotateCcw size={12} />
                     Retry
                   </button>
                 )}
               </div>
-            </div>
-
-            {activeTask.error_detail && (
-              <div className="flex items-start gap-3 rounded-xl border-2 border-[#dcabae] bg-[#fae9ea] p-4 text-[15px] text-[#7d3638]">
-                <ShieldAlert size={18} className="mt-0.5 shrink-0" />
-                <div>
-                  <div className="font-semibold">Collaboration {activeTask.status}</div>
-                  <div className="mt-0.5">{activeTask.error_detail}</div>
-                </div>
-              </div>
             )}
 
-            {/* Side-by-Side Agent Reports: Tom + Jerry */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {/* Tom Validation Report */}
-              <div className="rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
-                    Tom — Knowledge Verdict
-                  </span>
-                  {activeTask.tom_report && <StatusPill value={activeTask.tom_report.verdict} />}
-                </div>
-                {!activeTask.tom_report ? (
-                  <p className="mt-4 text-[15.5px] text-[#685c63]">
-                    {activeTask.status === "running" || activeTask.status === "pending"
-                      ? "Waiting for @pramikaranjith/tom validation response…"
-                      : "No validation report returned by Tom."}
-                  </p>
-                ) : (
-                  <div className="mt-4 space-y-3 text-[16px]">
-                    <div className="flex flex-wrap items-center gap-3 font-mono-tabular text-[13.5px] text-[#534750]">
-                      <span>Verdict: {activeTask.tom_report.verdict.replace(/_/g, " ")}</span>
-                      <span>·</span>
+            {/* 2-Column Compact Split: Tom + Jerry */}
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <AgentReport
+                title="Tom — Knowledge Verdict"
+                handle={tomAgent?.handle || "@pramikaranjith/tom"}
+                status={activeTask.tom_report?.verdict}
+                meta={
+                  activeTask.tom_report ? (
+                    <>
                       <span>Confidence: {activeTask.tom_report.confidence}%</span>
                       <span>·</span>
                       <span>
-                        Contradicts claim:{" "}
-                        {activeTask.tom_report.contradicts_current_claim ? "Yes" : "No"}
+                        Contradicts:{" "}
+                        {activeTask.tom_report.contradicts_current_claim ? "yes" : "no"}
                       </span>
                       <span>·</span>
                       <span>
-                        Schema: {activeTask.tom_report.schema_validated ? "Verified" : "Text fallback"}
+                        Schema:{" "}
+                        {activeTask.tom_report.schema_validated ? "verified" : "fallback"}
                       </span>
-                    </div>
-                    <p className="leading-relaxed text-[#261e25]">
-                      {cleanBandDisplay(activeTask.tom_report.rationale)}
-                    </p>
-                    <div className="rounded-lg border border-[#d4c6bf] bg-white px-4 py-3 text-[15px] text-[#534750]">
-                      <strong>Recommended action:</strong>{" "}
-                      {cleanBandDisplay(activeTask.tom_report.recommended_action)}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Jerry Dependency Impact Report */}
-              <div className="rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[14px] font-semibold uppercase tracking-[0.09em] text-[#704553]">
-                    Jerry — Dependency Impact
-                  </span>
-                  {activeTask.jerry_report && (
-                    <StatusPill value={activeTask.jerry_report.severity} />
-                  )}
-                </div>
-                {!activeTask.jerry_report ? (
-                  <p className="mt-4 text-[15.5px] text-[#685c63]">
-                    {activeTask.status === "running" || activeTask.status === "pending"
-                      ? "Waiting for @pramikaranjith/jerry impact analysis…"
-                      : "No dependency impact report returned by Jerry."}
+                    </>
+                  ) : null
+                }
+              >
+                {!activeTask.tom_report ? (
+                  <p className="text-[12.5px] text-[#667085]">
+                    {isRunning
+                      ? "Waiting for validation response…"
+                      : "No validation report returned."}
                   </p>
                 ) : (
-                  <div className="mt-4 space-y-3 text-[16px]">
-                    <div className="flex flex-wrap items-center gap-3 font-mono-tabular text-[13.5px] text-[#534750]">
-                      <span>Impact severity: {activeTask.jerry_report.severity}</span>
+                  <div className="space-y-2">
+                    <p className="text-[12.5px] text-[#202d45]">
+                      {cleanBandDisplay(activeTask.tom_report.rationale)}
+                    </p>
+                    <p className="border-t border-[#e5e7eb] pt-2 text-[12px] text-[#475467]">
+                      <strong className="font-medium text-[#202d45]">Action:</strong>{" "}
+                      {cleanBandDisplay(activeTask.tom_report.recommended_action)}
+                    </p>
+                  </div>
+                )}
+              </AgentReport>
+
+              <AgentReport
+                title="Jerry — Dependency Impact"
+                handle={jerryAgent?.handle || "@pramikaranjith/jerry"}
+                status={activeTask.jerry_report?.severity}
+                meta={
+                  activeTask.jerry_report ? (
+                    <>
+                      <span>Decisions: {activeTask.jerry_report.affected_decision_ids.length}</span>
                       <span>·</span>
-                      <span>
-                        Affected decisions: {activeTask.jerry_report.affected_decision_ids.length}
-                      </span>
-                      <span>·</span>
-                      <span>
-                        Affected memories: {activeTask.jerry_report.affected_memory_ids.length}
-                      </span>
-                    </div>
-                    <p className="leading-relaxed text-[#261e25]">
+                      <span>Memories: {activeTask.jerry_report.affected_memory_ids.length}</span>
+                    </>
+                  ) : null
+                }
+              >
+                {!activeTask.jerry_report ? (
+                  <p className="text-[12.5px] text-[#667085]">
+                    {isRunning
+                      ? "Waiting for dependency impact analysis…"
+                      : "No dependency impact report returned."}
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-[12.5px] text-[#202d45]">
                       {cleanBandDisplay(activeTask.jerry_report.impact_summary)}
                     </p>
+
                     {(activeTask.jerry_report.affected_decision_ids.length > 0 ||
                       activeTask.jerry_report.affected_memory_ids.length > 0) && (
-                      <div className="space-y-2 rounded-lg border border-[#d4c6bf] bg-white p-3.5 text-[14px]">
-                        {activeTask.jerry_report.affected_decision_ids.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-[#534750]">Decisions:</span>
-                            {activeTask.jerry_report.affected_decision_ids.map((id) => {
-                              const dec = (decisions ?? fallbackDecisions).find((d) => d.id === id);
-                              return (
-                                <span
-                                  key={id}
-                                  className="rounded-full border border-[#dbbe89] bg-[#fbf2e2] px-3 py-1 font-medium text-[#7a5822]"
-                                >
-                                  {dec ? dec.title : id.slice(0, 8)}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                        {activeTask.jerry_report.affected_memory_ids.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-[#534750]">Memories:</span>
-                            {activeTask.jerry_report.affected_memory_ids.map((id) => {
-                              const mem = memories.find((m) => m.id === id);
-                              return (
-                                <span
-                                  key={id}
-                                  className="rounded-full border border-[#cbb3cb] bg-[#f3ebf4] px-3 py-1 font-medium text-[#5a3846]"
-                                >
-                                  {mem ? formatMemoryTitle(mem.title) : id.slice(0, 8)}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
+                      <div className="flex flex-wrap gap-1.5 border-t border-[#e5e7eb] pt-2">
+                        {activeTask.jerry_report.affected_decision_ids.map((id) => {
+                          const dec = (decisions ?? fallbackDecisions).find((d) => d.id === id);
+                          return (
+                            <span
+                              key={id}
+                              className="rounded-[4px] border border-[#fedf89] bg-[#fffaeb] px-1.5 py-0.5 text-[11px] font-medium text-[#b54708]"
+                            >
+                              {dec ? dec.title : id.slice(0, 8)}
+                            </span>
+                          );
+                        })}
+                        {activeTask.jerry_report.affected_memory_ids.map((id) => {
+                          const mem = memories.find((m) => m.id === id);
+                          return (
+                            <span
+                              key={id}
+                              className="rounded-[4px] border border-[#e5e7eb] bg-white px-1.5 py-0.5 text-[11px] font-medium text-[#374151]"
+                            >
+                              {mem ? formatMemoryTitle(mem.title) : id.slice(0, 8)}
+                            </span>
+                          );
+                        })}
                       </div>
                     )}
+
                     {activeTask.jerry_report.recommended_mitigations.length > 0 && (
-                      <ul className="list-disc space-y-1.5 pl-5 text-[15px] text-[#534750]">
+                      <ul className="list-disc space-y-1 border-t border-[#e5e7eb] pl-4 pt-2 text-[12px] text-[#475467]">
                         {activeTask.jerry_report.recommended_mitigations.map((m, i) => (
                           <li key={i}>{cleanBandDisplay(m)}</li>
                         ))}
                       </ul>
                     )}
+
                     {activeTask.jerry_report.invalid_or_unrecognized_ids.length > 0 && (
-                      <div className="rounded-lg border border-[#dbbe89] bg-[#fbf2e2] px-3 py-2 text-[13.5px] text-[#7a5d29]">
+                      <div className="rounded-[4px] border border-[#fedf89] bg-[#fffaeb] px-2 py-1 text-[11px] text-[#b54708]">
                         Filtered {activeTask.jerry_report.invalid_or_unrecognized_ids.length}{" "}
-                        unverified ID(s) not present in PostgreSQL.
+                        unverified ID(s).
                       </div>
                     )}
                   </div>
                 )}
-              </div>
+              </AgentReport>
             </div>
 
-            {/* Progressive Disclosure: Inspect Agent Communication Timeline */}
+            {/* Terminal-Style Collapsible Communication Log Drawer */}
             {activeTask.timeline && activeTask.timeline.length > 0 && (
-              <DisclosureSection
+              <LogDrawer
                 title="Inspect Agent Communication"
-                subtitle="View the step-by-step Band.ai room messages exchanged between EXPIRY, Tom, and Jerry."
-                badge={`${activeTask.timeline.length} messages`}
-                icon={<MessageSquare size={18} />}
+                countLabel={`${activeTask.timeline.length} messages`}
               >
-                <div className="max-h-80 divide-y divide-[#d4c6bf] overflow-y-auto rounded-xl border border-[#d4c6bf] bg-[#fffcfa]">
+                <div className="space-y-2.5">
                   {activeTask.timeline.map((msg) => (
-                    <div key={msg.id} className="px-4 py-3.5 text-[15px]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-[#704553]">{msg.sender_name}</span>
-                        <span className="font-mono-tabular text-[13px] text-[#685c63]">
-                          {formatDateTime(msg.inserted_at)}
-                        </span>
+                    <div key={msg.id} className="border-b border-[#374151] pb-2 last:border-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-[#93c5fd]">{msg.sender_name}</span>
+                        <span className="text-[#9ca3af]">{formatDateTime(msg.inserted_at)}</span>
                       </div>
-                      <p className="mt-1.5 whitespace-pre-wrap text-[14.5px] leading-relaxed text-[#534750]">
+                      <pre className="mt-1 whitespace-pre-wrap break-words font-mono-tabular text-[11.5px] text-[#e5e7eb]">
                         {cleanBandDisplay(msg.content)}
-                      </p>
+                      </pre>
                     </div>
                   ))}
                 </div>
-              </DisclosureSection>
+              </LogDrawer>
             )}
 
             {/* Task History Switcher */}
-            {tasks.length > 1 && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-[14px]">
-                <span className="text-[#685c63]">Previous tasks:</span>
-                {tasks.slice(0, 5).map((t) => (
-                  <button
-                    key={t.task_id}
-                    type="button"
-                    onClick={() => setActiveTask(t)}
-                    className={`rounded-lg border-2 px-3 py-1.5 font-mono-tabular transition ${
-                      t.task_id === activeTask.task_id
-                        ? "border-[#704553] bg-[#f5ede7] font-semibold text-[#704553]"
-                        : "border-[#d4c6bf] bg-[#faf7f4] text-[#534750] hover:border-[#704553]"
-                    }`}
-                  >
-                    {t.task_id.slice(0, 8)} ({t.status})
-                  </button>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11.5px]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {tasks.length > 1 && (
+                  <>
+                    <span className="text-[#667085]">Runs:</span>
+                    {tasks.slice(0, 5).map((t) => (
+                      <button
+                        key={t.task_id}
+                        type="button"
+                        onClick={() => setActiveTask(t)}
+                        className={`filter-pill !min-h-[26px] !px-2 font-mono-tabular !text-[11px] ${
+                          t.task_id === activeTask.task_id ? "active" : ""
+                        }`}
+                      >
+                        {t.task_id.slice(0, 8)} · {t.status}
+                      </button>
+                    ))}
+                  </>
+                )}
               </div>
-            )}
+
+              {activeTask.status === "completed" && (
+                <Link
+                  href="/impact"
+                  className="inline-flex items-center gap-1 font-medium text-[#202d45] hover:underline"
+                >
+                  Inspect Impact Atlas <ArrowRight size={12} />
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </div>

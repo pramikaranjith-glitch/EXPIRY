@@ -18,7 +18,8 @@ def evidence_dict(e: Evidence):
 
 
 def propagate(db: Session, memory_id: str):
-    affected = set()
+    affected_decisions = set()
+    affected_memories = set()
     paths = []
     visited_edges = set()
 
@@ -29,17 +30,21 @@ def propagate(db: Session, memory_id: str):
         visited_edges.add(key)
         for dep in db.scalars(select(Dependency).where(Dependency.source_memory_id == source)).all():
             target = dep.dependent_memory_or_decision_id
+            if target == memory_id:
+                continue
             target_path = path + [target]
-            affected.add(target)
             paths.append(target_path)
             decision = db.get(Decision, target)
             if decision:
                 decision.status = "at_risk"
+                affected_decisions.add(target)
+            else:
+                affected_memories.add(target)
             if target not in path:
                 walk(target, target_path)
 
     walk(memory_id, [memory_id])
-    return sorted(affected), paths
+    return sorted(affected_decisions), sorted(affected_memories), paths
 
 
 @router.post("")
@@ -84,6 +89,8 @@ def create_evidence(data: EvidenceCreate, db: Session = Depends(get_db)):
 
     replacement_id = None
     hindsight_sync = "not_attempted"
+    affected_decisions: list[str] = []
+    affected_memories: list[str] = []
     if assessment == "confirmed" and evidence.reliability >= 70 and replacement_value:
         if memory.superseded_by:
             replacement_id = memory.superseded_by
@@ -110,7 +117,7 @@ def create_evidence(data: EvidenceCreate, db: Session = Depends(get_db)):
                                    previous_status=previous_status, resulting_status="superseded",
                                    validation_outcome="contradiction_confirmed",
                                    reason=explanation))
-            propagate(db, memory.id)
+            affected_decisions, affected_memories, _paths = propagate(db, memory.id)
         try:
             hindsight.retain_new_evidence(
                 f"EXPIRY replacement {memory.id}->{replacement_id} category={memory.category} "
@@ -131,9 +138,12 @@ def create_evidence(data: EvidenceCreate, db: Session = Depends(get_db)):
     except Exception:
         db.rollback()
         raise
+    if not affected_decisions and not affected_memories and (assessment == "confirmed" and evidence.reliability >= 70 and replacement_value):
+        affected_decisions, affected_memories, _paths = propagate(db, memory.id)
     return {**evidence_dict(evidence), "replacement_memory_id": replacement_id,
             "hindsight_sync": hindsight_sync,
-            "affected_decisions": propagate(db, memory.id)[0]}
+            "affected_decisions": affected_decisions,
+            "affected_memories": affected_memories}
 
 
 @router.get("")

@@ -314,8 +314,6 @@ export function DemoPage() {
         eyebrow="Interactive Guided Walkthrough"
         title="Demo Studio"
         subtitle="Walk through the live Payment API v2 → v3 lifecycle step by step—executing real API calls against PostgreSQL and Hindsight at every stage."
-        artworkSrc="/visuals/demo-neural-cascade.png"
-        artworkAlt="Organic cascading neural pathways across layered stages"
         actions={
           <>
             {!started ? (
@@ -345,7 +343,7 @@ export function DemoPage() {
               disabled={runningAll || running}
               className="btn"
             >
-              <FastForward size={17} className="text-[#704553]" />
+              <FastForward size={17} className="text-[#202d45]" />
               {runningAll ? "Running All 8 Stages…" : "Auto-Run Complete 8-Stage Story"}
             </button>
           </>
@@ -378,12 +376,12 @@ export function DemoPage() {
 
       {/* 8-Stage Interactive Narrative Layout */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[290px_minmax(0,1fr)]">
-        {/* Deep Plum Stage Rail */}
-        <aside className="rounded-2xl bg-[#30252d] p-4 text-[#f7f0f4] shadow-sm">
-          <div className="px-3 pb-3 pt-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-[#d1c3cb]">
+        {/* Stage Rail */}
+        <aside className="surface-card h-fit p-3 text-[#202d45]">
+          <div className="px-2.5 pb-2.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#667085]">
             8 Guided Steps ({completedCount}/8)
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             {STAGES.map((st, idx) => {
               const isDone = completed[idx] !== undefined;
               const isActive = activeStage === idx;
@@ -395,17 +393,17 @@ export function DemoPage() {
                     setStarted(true);
                     setActiveStage(idx);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-3 text-left text-[15px] transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-md border-l-[3px] px-3 py-2 text-left text-[13px] transition ${
                     isActive
-                      ? "bg-[#483540] font-semibold text-white shadow-[inset_0_0_0_1.5px_rgba(216,189,167,0.34)]"
-                      : "text-[#ede4e9] hover:bg-white/10"
+                      ? "border-[#202d45] bg-[#f5e7a3] font-semibold text-[#202d45]"
+                      : "border-transparent text-[#374151] hover:bg-[#f2f4f8]"
                   }`}
                 >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span className="font-mono-tabular text-[13px] text-[#d1c3cb]">0{idx + 1}</span>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="font-mono-tabular text-[11.5px] text-[#667085]">0{idx + 1}</span>
                     <span className="truncate">{st.title}</span>
                   </span>
-                  {isDone && <CheckCircle2 size={17} className="shrink-0 text-[#84ae78]" />}
+                  {isDone && <CheckCircle2 size={15} className="shrink-0 text-[#067647]" />}
                 </button>
               );
             })}
@@ -419,33 +417,33 @@ export function DemoPage() {
               <span className="eyebrow-label">
                 Step {activeStage + 1} of {STAGES.length}
               </span>
-              <span className="font-mono-tabular rounded-lg border border-[#d4c6bf] bg-[#faf7f4] px-3 py-1 text-[13.5px] font-medium text-[#534750]">
+              <span className="font-mono-tabular rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] px-3 py-1 text-[13.5px] font-medium text-[#475467]">
                 {STAGES[activeStage].endpoint}
               </span>
             </div>
 
-            <h2 className="font-serif-editorial mt-2 text-[34px] leading-tight text-[#261e25]">
+            <h2 className="font-semibold tracking-tight mt-2 text-[34px] leading-tight text-[#202d45]">
               {STAGES[activeStage].title}
             </h2>
-            <p className="mt-2.5 text-[17px] leading-relaxed text-[#261e25]">
+            <p className="mt-2.5 text-[17px] leading-relaxed text-[#202d45]">
               {STAGES[activeStage].plainSummary}
             </p>
-            <p className="mt-2 text-[15.5px] leading-relaxed text-[#685c63]">
+            <p className="mt-2 text-[15.5px] leading-relaxed text-[#667085]">
               <strong>What happens:</strong> {STAGES[activeStage].whatHappens}
             </p>
 
             {/* Clear Payment API v2 -> v3 Progression Card */}
-            <div className="mt-6 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
+            <div className="mt-6 rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-5">
               <div className="flex flex-wrap items-center justify-center gap-4">
-                <div className="rounded-xl border-2 border-[#d4c6bf] bg-white px-5 py-3 text-center">
+                <div className="rounded-lg border border-[#e5e7eb] bg-white px-5 py-3 text-center">
                   <div className="font-mono-tabular text-[15px] font-semibold">Payment API v2</div>
                   <div className="mt-1.5">
                     <StatusPill value={completed[2] || completed[3] ? "superseded" : "valid"} />
                   </div>
                 </div>
-                <ArrowRight size={20} className="text-[#704553]" />
-                <div className="rounded-xl border-2 border-[#adc3a6] bg-[#edf4eb] px-5 py-3 text-center">
-                  <div className="font-mono-tabular text-[15px] font-semibold text-[#365030]">
+                <ArrowRight size={20} className="text-[#202d45]" />
+                <div className="rounded-lg border border-[#abefc6] bg-[#ecfdf3] px-5 py-3 text-center">
+                  <div className="font-mono-tabular text-[15px] font-semibold text-[#067647]">
                     Payment API v3
                   </div>
                   <div className="mt-1.5">
@@ -463,20 +461,20 @@ export function DemoPage() {
                       key={st.id}
                       type="button"
                       onClick={() => setActiveStage(idx)}
-                      className={`flex flex-col items-center justify-center rounded-xl border-2 py-2.5 text-center transition ${
+                      className={`flex flex-col items-center justify-center rounded-lg border py-2.5 text-center transition ${
                         current
-                          ? "border-[#704553] bg-white shadow-sm"
+                          ? "border-[#202d45] bg-white shadow-sm"
                           : done
-                          ? "border-[#adc3a6] bg-[#edf4eb]"
-                          : "border-[#d4c6bf] bg-white/80"
+                          ? "border-[#abefc6] bg-[#ecfdf3]"
+                          : "border-[#e5e7eb] bg-white/80"
                       }`}
                     >
-                      <span className="font-mono-tabular text-[13.5px] font-semibold text-[#261e25]">
+                      <span className="font-mono-tabular text-[13.5px] font-semibold text-[#202d45]">
                         0{idx + 1}
                       </span>
                       <span
                         className={`mt-1 h-2.5 w-2.5 rounded-full ${
-                          done ? "bg-[#4d6b45]" : current ? "bg-[#8f6728]" : "bg-[#ccc2be]"
+                          done ? "bg-[#067647]" : current ? "bg-[#b54708]" : "bg-[#d1d5db]"
                         }`}
                       />
                     </button>
@@ -486,7 +484,7 @@ export function DemoPage() {
             </div>
 
             {/* Required Navigation Bar: Start Demo, Previous Step, Execute, Next Step, Replay, Finish Demo */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#e3d7d1] pt-5">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t-2 border-[#e5e7eb] pt-5">
               <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
@@ -544,8 +542,8 @@ export function DemoPage() {
             </div>
 
             {finished && (
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-4">
-                <span className="text-[15.5px] font-medium text-[#261e25]">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-4">
+                <span className="text-[15.5px] font-medium text-[#202d45]">
                   Explore live results produced by this demo:
                 </span>
                 <div className="flex flex-wrap gap-2.5">
@@ -575,13 +573,13 @@ export function DemoPage() {
             icon={<Code2 size={20} />}
           >
             {currentResult ? (
-              <div className="max-h-[420px] overflow-auto rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4">
-                <pre className="font-mono-tabular m-0 whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#3d353d]">
+              <div className="max-h-[420px] overflow-auto rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-4">
+                <pre className="font-mono-tabular m-0 whitespace-pre-wrap text-[13.5px] leading-relaxed text-[#374151]">
                   {JSON.stringify(currentResult, null, 2)}
                 </pre>
               </div>
             ) : (
-              <div className="p-6 text-center text-[15px] text-[#685c63]">
+              <div className="p-6 text-center text-[15px] text-[#667085]">
                 Run Step {activeStage + 1} above to inspect its raw JSON telemetry.
               </div>
             )}

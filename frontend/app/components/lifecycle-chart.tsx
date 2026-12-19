@@ -45,47 +45,42 @@ export function MemoryLifecyclePanel({ memories }: { memories: MemoryRecord[] })
         <div className="h-[140px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={series} margin={{ top: 8, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="lifecycleArea" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ad8793" stopOpacity={0.28} />
-                  <stop offset="95%" stopColor="#ad8793" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#eee6df" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
               <XAxis
                 dataKey="stage"
-                tick={{ fontSize: 12, fill: "#584e55" }}
+                tick={{ fontSize: 11.5, fill: "#475467" }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 domain={[0, 100]}
                 ticks={[40, 75, 100]}
-                tick={{ fontSize: 11.5, fill: "#6f646b" }}
+                tick={{ fontSize: 11, fill: "#667085" }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#fffcfa",
-                  border: "1px solid #ddd3cf",
+                  backgroundColor: "#ffffff",
+                  border: "1px solid #e5e7eb",
                   borderRadius: "6px",
-                  fontSize: "13px",
+                  fontSize: "12px",
                 }}
               />
               <Area
                 type="monotone"
                 dataKey="score"
                 name="Projected Validity %"
-                stroke="#704553"
-                strokeWidth={2.2}
-                fill="url(#lifecycleArea)"
-                dot={{ r: 4, fill: "#fffcfa", stroke: "#704553", strokeWidth: 2 }}
+                stroke="#202d45"
+                strokeWidth={2}
+                fill="#dce4f8"
+                fillOpacity={0.55}
+                dot={{ r: 3.5, fill: "#f5e7a3", stroke: "#202d45", strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="mt-1 flex items-center justify-between border-t border-[#ddd3cf] py-2 text-[12px] font-medium text-[#6f646b]">
+        <div className="mt-1 flex items-center justify-between border-t border-[#e5e7eb] py-2 text-[11.5px] font-medium text-[#667085]">
           <span>Valid ≥ 75</span>
           <span>At Risk 40–74</span>
           <span>Expired &lt; 40</span>

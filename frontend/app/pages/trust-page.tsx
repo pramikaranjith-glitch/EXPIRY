@@ -68,8 +68,6 @@ export function TrustPage() {
         eyebrow="Epistemic Filtering & Grounded Recall"
         title="Trust Query"
         subtitle="Ask any question in plain English. EXPIRY retrieves semantic matches from Hindsight, reconciles them with authoritative PostgreSQL validity, and blocks outdated or superseded answers."
-        artworkSrc="/visuals/trust-recall-prism.png"
-        artworkAlt="Organic biological membrane veil filtering out pale stale strands and passing clarified plum and sage fibers"
         tutorial={{
           title: "How Trust Query Works",
           whatItDoes:
@@ -105,7 +103,7 @@ export function TrustPage() {
           <div className="relative flex-1">
             <Search
               size={20}
-              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#685c63]"
+              className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#667085]"
             />
             <input
               id="trust-query-input"
@@ -126,7 +124,7 @@ export function TrustPage() {
         </form>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <span className="text-[14px] font-medium text-[#685c63]">Try an example:</span>
+          <span className="text-[14px] font-medium text-[#667085]">Try an example:</span>
           {SAMPLE_QUERIES.map((sample) => (
             <button
               key={sample}
@@ -135,7 +133,7 @@ export function TrustPage() {
                 setQuery(sample);
                 runQuery(sample);
               }}
-              className="min-h-[38px] rounded-full border-2 border-[#d4c6bf] bg-[#faf7f4] px-4 py-1 text-[14px] font-medium text-[#534750] hover:border-[#704553]"
+              className="min-h-[38px] rounded-full border border-[#e5e7eb] bg-[#f8f9fc] px-4 py-1 text-[14px] font-medium text-[#475467] hover:border-[#202d45]"
             >
               {sample}
             </button>
@@ -153,17 +151,17 @@ export function TrustPage() {
                 subtitle={`${result.trusted_memories.length} verified authoritative match${
                   result.trusted_memories.length === 1 ? "" : "es"
                 }`}
-                right={<CheckCircle2 size={20} className="text-[#4d6b45]" />}
+                right={<CheckCircle2 size={20} className="text-[#067647]" />}
               />
-              <div className="divide-y divide-[#d4c6bf]">
+              <div className="divide-y divide-[#e5e7eb]">
                 {result.trusted_memories.length === 0 ? (
                   <div className="p-8 text-center">
-                    <div className="text-[18px] font-semibold text-[#261e25]">
+                    <div className="text-[18px] font-semibold text-[#202d45]">
                       {result.status === "insufficient_trusted_knowledge"
                         ? "Insufficient Trusted Knowledge"
                         : "No trusted records returned"}
                     </div>
-                    <p className="mt-2 text-[15.5px] text-[#685c63]">
+                    <p className="mt-2 text-[15.5px] text-[#667085]">
                       EXPIRY refused to surface outdated, superseded, or unanchored claims. Expand{" "}
                       <strong>Inspect Supporting &amp; Excluded Evidence</strong> below to see what
                       was blocked.
@@ -176,28 +174,28 @@ export function TrustPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusPill value={item.status} />
                           {item.preferred_replacement && (
-                            <span className="rounded-full border border-[#cbb3cb] bg-[#f3ebf4] px-3 py-0.5 text-[13px] font-semibold text-[#704553]">
+                            <span className="rounded-md border border-[#c2d0f2] bg-[#dce4f8] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#202d45]">
                               Preferred Active Replacement
                             </span>
                           )}
                         </div>
                         {item.validity_score !== undefined && (
-                          <span className="font-mono-tabular text-[15px] font-semibold text-[#4d6b45]">
+                          <span className="font-mono-tabular text-[15px] font-semibold text-[#067647]">
                             Validity {item.validity_score}%
                           </span>
                         )}
                       </div>
 
                       {item.title && (
-                        <h3 className="font-serif-editorial mt-3 text-[25px] leading-snug text-[#261e25]">
+                        <h3 className="font-semibold tracking-tight mt-3 text-[25px] leading-snug text-[#202d45]">
                           {formatMemoryTitle(item.title)}
                         </h3>
                       )}
-                      <p className="mt-2 text-[16.5px] leading-relaxed text-[#261e25]">
+                      <p className="mt-2 text-[16.5px] leading-relaxed text-[#202d45]">
                         {item.text}
                       </p>
 
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#d4c6bf] pt-3.5 text-[14px] text-[#685c63]">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e7eb] pt-3.5 text-[14px] text-[#667085]">
                         <span>
                           Source: {item.source || "PostgreSQL"}
                           {item.source_reliability !== undefined
@@ -224,15 +222,15 @@ export function TrustPage() {
             </section>
 
             {/* Right: Plain-English Epistemic Explanation */}
-            <aside className="surface-card h-fit p-6">
+            <aside className="featured-butter-panel h-fit p-6">
               <h2 className="editorial-section-title">Why This Answer Is Trusted</h2>
-              <p className="mt-2 text-[15.5px] leading-relaxed text-[#534750]">
+              <p className="mt-2 text-[15.5px] leading-relaxed text-[#475467]">
                 Hindsight semantic recall was reconciled step-by-step against authoritative
                 PostgreSQL lifecycle status.
               </p>
-              <ul className="mt-5 space-y-3.5 text-[15.5px] text-[#261e25]">
+              <ul className="mt-5 space-y-3.5 text-[15.5px] text-[#202d45]">
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#4d6b45]" />
+                  <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#067647]" />
                   <span>
                     Recalled{" "}
                     <strong>
@@ -244,14 +242,14 @@ export function TrustPage() {
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <ShieldX size={19} className="mt-0.5 shrink-0 text-[#923c40]" />
+                  <ShieldX size={19} className="mt-0.5 shrink-0 text-[#b42318]" />
                   <span>
                     Blocked <strong>{result.excluded_memories.length}</strong> superseded or expired
                     claim(s) from polluting the answer.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#4d6b45]" />
+                  <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-[#067647]" />
                   <span>
                     Surfaced <strong>{result.trusted_memories.length}</strong> active verified
                     record(s) with full provenance.
@@ -259,7 +257,7 @@ export function TrustPage() {
                 </li>
               </ul>
 
-              <div className="mt-6 border-t border-[#d4c6bf] pt-4">
+              <div className="mt-6 border-t border-[#e5e7eb] pt-4">
                 <Link href="/evidence" className="btn btn-sm w-full">
                   Challenge a Claim in Evidence Centre <ArrowRight size={15} />
                 </Link>
@@ -275,7 +273,7 @@ export function TrustPage() {
             icon={<ShieldX size={20} />}
           >
             {excludedTotal === 0 ? (
-              <div className="p-6 text-center text-[15.5px] text-[#685c63]">
+              <div className="p-6 text-center text-[15.5px] text-[#667085]">
                 No outdated or unmatched memories were excluded on this query.
               </div>
             ) : (
@@ -283,15 +281,15 @@ export function TrustPage() {
                 {result.excluded_memories.map((item, idx) => (
                   <div
                     key={`${item.memory_id}-${idx}`}
-                    className="rounded-xl border-2 border-[#dcabae] bg-[#fae9ea]/55 p-4"
+                    className="rounded-lg border border-[#fecdca] bg-[#fef3f2]/55 p-4"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[16px] font-semibold text-[#261e25]">
+                      <span className="text-[16px] font-semibold text-[#202d45]">
                         {formatMemoryTitle(item.title) || item.text}
                       </span>
                       <StatusPill value={item.status} />
                     </div>
-                    <div className="mt-1.5 text-[14.5px] font-medium text-[#7d3638]">
+                    <div className="mt-1.5 text-[14.5px] font-medium text-[#b42318]">
                       Excluded reason: {item.reason}
                     </div>
                   </div>
@@ -299,14 +297,14 @@ export function TrustPage() {
                 {result.unmatched_memories.map((item, idx) => (
                   <div
                     key={`unmatched-${idx}`}
-                    className="rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4"
+                    className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-4"
                   >
-                    <div className="flex items-center gap-2 text-[14px] font-semibold text-[#685c63]">
+                    <div className="flex items-center gap-2 text-[14px] font-semibold text-[#667085]">
                       <HelpCircle size={16} />
                       Unmatched Hindsight Fragment
                     </div>
-                    <p className="mt-1.5 text-[15px] text-[#534750]">{item.text}</p>
-                    <div className="mt-1 text-[13.5px] text-[#685c63]">{item.reason}</div>
+                    <p className="mt-1.5 text-[15px] text-[#475467]">{item.text}</p>
+                    <div className="mt-1 text-[13.5px] text-[#667085]">{item.reason}</div>
                   </div>
                 ))}
               </div>

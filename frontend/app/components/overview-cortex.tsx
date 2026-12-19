@@ -7,12 +7,12 @@ import type { GraphEdge, GraphNode } from "../lib/types";
 import { StatusPill, formatMemoryTitle } from "./ui";
 
 const STATUS_COLOR: Record<string, string> = {
-  valid: "#56734d",
-  at_risk: "#9d7434",
-  expired: "#9b4447",
-  superseded: "#7f5d7c",
-  unverified: "#6f6970",
-  active: "#704553",
+  valid: "#067647",
+  at_risk: "#b54708",
+  expired: "#b42318",
+  superseded: "#b42318",
+  unverified: "#667085",
+  active: "#202d45",
 };
 
 interface PositionedNode extends GraphNode {
@@ -164,33 +164,28 @@ export function OverviewCortex({
         </div>
       </div>
 
-      <div className="relative bg-[#faf7f4]">
+      <div className="relative bg-[#f8f9fc]">
         {nodes.length === 0 ? (
-          <div className="flex h-[360px] flex-col items-center justify-center px-6 text-center">
-            <GitBranch size={24} className="text-[#ad8793]" />
-            <div className="mt-2 text-[15px] font-medium text-[#292229]">
+          <div className="flex h-[340px] flex-col items-center justify-center px-6 text-center">
+            <GitBranch size={22} className="text-[#9ca3af]" />
+            <div className="mt-2 text-[14px] font-medium text-[#202d45]">
               No knowledge nodes returned
             </div>
-            <p className="mt-1 max-w-sm text-[14px] text-[#6f646b]">
+            <p className="mt-1 max-w-sm text-[13px] text-[#667085]">
               Seed the fictional demo or add a memory to inspect relationships.
             </p>
           </div>
         ) : (
           <svg
             viewBox="0 0 940 380"
-            className="h-[370px] w-full select-none"
+            className="h-[340px] w-full select-none"
             role="img"
             aria-label="Interactive cognitive knowledge cortex"
           >
             <defs>
-              <pattern id="cortex-micro-dots" width="24" height="24" patternUnits="userSpaceOnUse">
-                <circle cx="1.5" cy="1.5" r="0.9" fill="#cbbeb8" opacity="0.55" />
+              <pattern id="cortex-micro-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="1.2" cy="1.2" r="0.9" fill="#d1d5db" opacity="0.65" />
               </pattern>
-              <radialGradient id="focal-halo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#ad8793" stopOpacity="0.3" />
-                <stop offset="65%" stopColor="#d8bda7" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="#faf7f4" stopOpacity="0" />
-              </radialGradient>
               <marker
                 id="cortex-arrow"
                 viewBox="0 0 10 10"
@@ -200,7 +195,7 @@ export function OverviewCortex({
                 markerHeight="6"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#704553" opacity="0.82" />
+                <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#202d45" opacity="0.82" />
               </marker>
             </defs>
 
@@ -210,14 +205,14 @@ export function OverviewCortex({
               .filter((n) => n.isFocal)
               .map((focal) => (
                 <g key={`halo-${focal.id}`} transform={`translate(${focal.x}, ${focal.y})`}>
-                  <circle r="86" fill="url(#focal-halo)" />
+                  <circle r="76" fill="#eef2fc" opacity="0.8" />
                   <circle
                     r="58"
                     fill="none"
-                    stroke="#d8bda7"
+                    stroke="#c2d0f2"
                     strokeWidth="1.2"
                     strokeDasharray="3 4"
-                    opacity="0.8"
+                    opacity="0.95"
                   />
                 </g>
               ))}
@@ -236,8 +231,8 @@ export function OverviewCortex({
                   key={edge.id}
                   d={d}
                   fill="none"
-                  stroke={isHighlighted ? "#704553" : "#b98e7d"}
-                  strokeWidth={isHighlighted ? 2.5 : 1.7}
+                  stroke={isHighlighted ? "#202d45" : "#9ca3af"}
+                  strokeWidth={isHighlighted ? 2.2 : 1.4}
                   strokeOpacity={activeFocusId && !isHighlighted ? 0.3 : 0.85}
                   markerEnd="url(#cortex-arrow)"
                 />
@@ -245,7 +240,7 @@ export function OverviewCortex({
             })}
 
             {positioned.map((node) => {
-              const color = STATUS_COLOR[node.status] || "#6f6970";
+              const color = STATUS_COLOR[node.status] || "#667085";
               const isSelected = activeFocusId === node.id;
               const isConnected = connectedStats.ids.has(node.id);
               const dimmed = activeFocusId && !isConnected && visibleEdges.length > 0;
@@ -263,13 +258,13 @@ export function OverviewCortex({
                   onClick={() => setSelectedId(node.id)}
                   onMouseEnter={() => setHoveredId(node.id)}
                   onMouseLeave={() => setHoveredId(null)}
-                  style={{ cursor: "pointer", opacity: dimmed ? 0.45 : 1 }}
+                  style={{ cursor: "pointer", opacity: dimmed ? 0.4 : 1 }}
                 >
                   {isSelected && (
                     <circle
                       r={node.isFocal ? 33 : node.type === "decision" ? 21 : 24}
                       fill="none"
-                      stroke="#704553"
+                      stroke="#202d45"
                       strokeWidth="1.6"
                       strokeDasharray="3 3"
                     />
@@ -283,9 +278,9 @@ export function OverviewCortex({
                         width="26"
                         height="26"
                         rx="6"
-                        fill="#fffcfa"
+                        fill="#ffffff"
                         stroke={color}
-                        strokeWidth={isSelected ? 2.6 : 2}
+                        strokeWidth={isSelected ? 2.4 : 1.8}
                       />
                       <circle r="4.8" fill={color} />
                     </g>
@@ -293,9 +288,9 @@ export function OverviewCortex({
                     <g>
                       <circle
                         r={node.isFocal ? 26 : 18}
-                        fill="#fffcfa"
+                        fill="#ffffff"
                         stroke={color}
-                        strokeWidth={isSelected ? 2.8 : 2.2}
+                        strokeWidth={isSelected ? 2.6 : 2}
                       />
                       <circle r={node.isFocal ? 11 : 7.5} fill={color} opacity="0.92" />
                     </g>
@@ -312,10 +307,10 @@ export function OverviewCortex({
                   >
                     <text
                       textAnchor={labelBelow ? "middle" : labelLeft ? "end" : "start"}
-                      fontSize="13.5"
+                      fontSize="13"
                       fontWeight={isSelected ? 600 : 500}
-                      fill="#292229"
-                      stroke="#faf7f4"
+                      fill="#202d45"
+                      stroke="#f8f9fc"
                       strokeWidth="4.5"
                       paintOrder="stroke"
                     >
@@ -329,7 +324,7 @@ export function OverviewCortex({
         )}
 
         {nodes.length > 0 && edges.length === 0 && (
-          <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#e3cba1] bg-[#fbf3e5] px-4 py-2.5 text-[14px] text-[#7a5d29]">
+          <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[#fedf89] bg-[#fffaeb] px-3.5 py-2 text-[13px] text-[#b54708]">
             <span>Backend returned 0 dependency relationships.</span>
             {onBackfill && (
               <button
@@ -338,7 +333,7 @@ export function OverviewCortex({
                 disabled={backfilling}
                 className="btn btn-sm bg-white"
               >
-                <RefreshCw size={13} className={backfilling ? "animate-spin" : ""} />
+                <RefreshCw size={12} className={backfilling ? "animate-spin" : ""} />
                 {backfilling ? "Backfilling…" : "Backfill Demo Links"}
               </button>
             )}
@@ -346,29 +341,29 @@ export function OverviewCortex({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ddd3cf] bg-[#fffcfa] px-4 py-3 text-[13px]">
-        <div className="flex flex-wrap items-center gap-5 text-[#584e55]">
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-full border-2 border-[#56734d] bg-[#edf4eb]" />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#e5e7eb] bg-white px-4 py-2.5 text-[12px]">
+        <div className="flex flex-wrap items-center gap-4 text-[#475467]">
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[#067647] bg-[#ecfdf3]" />
             Memory
           </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-3 w-3 rounded-[3px] border-2 border-[#704553] bg-[#fffcfa]" />
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-2.5 w-2.5 rounded-[3px] border-2 border-[#202d45] bg-white" />
             Decision
           </span>
-          <span className="flex items-center gap-2">
-            <span className="inline-block h-[2.5px] w-5 bg-[#b98e7d]" />
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-[2px] w-4 bg-[#9ca3af]" />
             Dependency ({visibleEdges.length})
           </span>
         </div>
 
         {activeNode && (
-          <div className="flex items-center gap-2.5">
-            <span className="max-w-[260px] truncate font-semibold text-[#292229]">
+          <div className="flex items-center gap-2">
+            <span className="max-w-[260px] truncate font-medium text-[#202d45]">
               {activeNode.label.replace(/^FICTIONAL DEMO:\s*/i, "")}
             </span>
             <StatusPill value={activeNode.status} />
-            <span className="font-mono-tabular text-[12.5px] text-[#6f646b]">
+            <span className="font-mono-tabular text-[11.5px] text-[#667085]">
               {connectedStats.incoming} in · {connectedStats.outgoing} out
             </span>
           </div>

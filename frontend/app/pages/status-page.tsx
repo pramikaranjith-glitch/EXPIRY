@@ -117,8 +117,6 @@ export function StatusPage() {
         eyebrow="Connectivity & Recovery"
         title="System Status"
         subtitle="Check whether FastAPI, PostgreSQL, Hindsight Cloud, and Band.ai agents are connected—with clear steps to resolve anything offline or out of sync."
-        artworkSrc="/visuals/status-equilibrium-fibers.png"
-        artworkAlt="Equilibrated interwoven neural network with plum and sage nodes"
         actions={
           <>
             {pendingOrFailed.length > 0 && (
@@ -165,7 +163,7 @@ export function StatusPage() {
           <div className="flex items-start gap-3.5">
             <CheckCircle2
               size={26}
-              className={`mt-0.5 shrink-0 ${coreReady ? "text-[#4d6b45]" : "text-[#8f6728]"}`}
+              className={`mt-0.5 shrink-0 ${coreReady ? "text-[#067647]" : "text-[#b54708]"}`}
             />
             <div>
               <h2 className="editorial-section-title">
@@ -175,7 +173,7 @@ export function StatusPage() {
                   ? "Core Intelligence Systems Connected"
                   : "Connectivity Attention Needed"}
               </h2>
-              <p className="mt-1.5 text-[16px] text-[#534750]">
+              <p className="mt-1.5 text-[16px] text-[#475467]">
                 {coreReady
                   ? `PostgreSQL holds ${dashboard?.memory_count ?? 0} memories across ${dashboard?.decision_count ?? 0} decisions, and ${syncedCount}/${memories.length} memories are synchronized with Hindsight Cloud.`
                   : "Deterministic PostgreSQL checks remain operational. Use the recovery actions below if backend, Hindsight, or Band services need attention."}
@@ -188,28 +186,28 @@ export function StatusPage() {
 
         {/* Service Summary Grid */}
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#261e25]">
-                <Database size={18} className="text-[#704553]" /> Authoritative Database
+              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#202d45]">
+                <Database size={18} className="text-[#202d45]" /> Authoritative Database
               </span>
               <StatusPill value={health?.database === "reachable" ? "online" : "offline"} />
             </div>
-            <p className="mt-2.5 text-[15px] text-[#534750]">
+            <p className="mt-2.5 text-[15px] text-[#475467]">
               {health?.database === "reachable"
                 ? `${dashboard?.memory_count ?? 0} memories and ${dashboard?.dependency_count ?? 0} dependencies ready.`
                 : "Cannot reach PostgreSQL via FastAPI. Verify DATABASE_URL and restart the backend service."}
             </p>
           </div>
 
-          <div className="rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#261e25]">
-                <Brain size={18} className="text-[#704553]" /> Hindsight Cloud Memory
+              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#202d45]">
+                <Brain size={18} className="text-[#202d45]" /> Hindsight Cloud Memory
               </span>
               <StatusPill value={health?.hindsight?.reachable ? "connected" : "offline"} />
             </div>
-            <p className="mt-2.5 text-[15px] text-[#534750]">
+            <p className="mt-2.5 text-[15px] text-[#475467]">
               {health?.hindsight?.reachable
                 ? `${syncedCount} of ${memories.length} memories synchronized.`
                 : health?.hindsight?.error ||
@@ -227,10 +225,10 @@ export function StatusPage() {
             )}
           </div>
 
-          <div className="rounded-xl border-2 border-[#d4c6bf] bg-[#faf7f4] p-5">
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-5">
             <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#261e25]">
-                <Bot size={18} className="text-[#704553]" /> Band.ai Agents (Tom &amp; Jerry)
+              <span className="flex items-center gap-2 text-[16px] font-semibold text-[#202d45]">
+                <Bot size={18} className="text-[#202d45]" /> Band.ai Agents (Tom &amp; Jerry)
               </span>
               <StatusPill
                 value={
@@ -242,7 +240,7 @@ export function StatusPage() {
                 }
               />
             </div>
-            <p className="mt-2.5 text-[15px] text-[#534750]">
+            <p className="mt-2.5 text-[15px] text-[#475467]">
               {bandStatus?.reachable
                 ? "Tom and Jerry are reachable for live multi-agent reviews in Evidence Centre."
                 : bandStatus?.error ||
@@ -265,75 +263,75 @@ export function StatusPage() {
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="surface-card p-4">
-              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#534750]">
-                <Server size={16} className="text-[#704553]" /> FastAPI
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#475467]">
+                <Server size={16} className="text-[#202d45]" /> FastAPI
               </div>
               <div className="mt-2.5">
                 <StatusPill value={health ? "online" : "offline"} />
               </div>
-              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#685c63]">
+              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#667085]">
                 {health ? `v${health.version} · ${API}` : "Unreachable"}
               </div>
             </div>
 
             <div className="surface-card p-4">
-              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#534750]">
-                <Database size={16} className="text-[#704553]" /> PostgreSQL
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#475467]">
+                <Database size={16} className="text-[#202d45]" /> PostgreSQL
               </div>
               <div className="mt-2.5">
                 <StatusPill value={health?.database === "reachable" ? "online" : "offline"} />
               </div>
-              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#685c63]">
+              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#667085]">
                 {dashboard?.memory_count ?? 0} memories · {dashboard?.decision_count ?? 0} decisions
               </div>
             </div>
 
             <div className="surface-card p-4">
-              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#534750]">
-                <Brain size={16} className="text-[#704553]" /> Hindsight
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#475467]">
+                <Brain size={16} className="text-[#202d45]" /> Hindsight
               </div>
               <div className="mt-2.5">
                 <StatusPill value={health?.hindsight?.reachable ? "connected" : "offline"} />
               </div>
-              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#685c63]">
+              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#667085]">
                 {health?.hindsight?.error || `${syncedCount}/${memories.length} synced`}
               </div>
             </div>
 
             <div className="surface-card p-4">
-              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#534750]">
-                <GitBranch size={16} className="text-[#704553]" /> Dependency Engine
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#475467]">
+                <GitBranch size={16} className="text-[#202d45]" /> Dependency Engine
               </div>
               <div className="mt-2.5">
                 <StatusPill value={dashboard ? "healthy" : "offline"} />
               </div>
-              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#685c63]">
+              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#667085]">
                 {dashboard?.dependency_count ?? 0} verified links
               </div>
             </div>
 
             <div className="surface-card p-4">
-              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#534750]">
-                <Activity size={16} className="text-[#704553]" /> Learning Engine
+              <div className="flex items-center gap-2 text-[14.5px] font-semibold text-[#475467]">
+                <Activity size={16} className="text-[#202d45]" /> Learning Engine
               </div>
               <div className="mt-2.5">
                 <StatusPill value={dashboard ? "healthy" : "offline"} />
               </div>
-              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#685c63]">
+              <div className="font-mono-tabular mt-2.5 text-[13px] text-[#667085]">
                 {dashboard?.learning_profiles ?? 0} adaptive profiles
               </div>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-4">
-            <div className="text-[14px] font-semibold text-[#261e25]">Band.ai Peer Diagnostics</div>
-            <div className="mt-2 flex flex-wrap items-center gap-5 text-[14px] text-[#534750]">
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-4">
+            <div className="text-[14px] font-semibold text-[#202d45]">Band.ai Peer Diagnostics</div>
+            <div className="mt-2 flex flex-wrap items-center gap-5 text-[14px] text-[#475467]">
               {(bandStatus?.agents || []).map((a) => (
                 <span key={a.handle} className="font-mono-tabular">
                   {a.handle}: {a.online ? "online" : a.found ? "offline" : "not checked"}
                 </span>
               ))}
-              {bandStatus?.error && <span className="text-[#923c40]">{bandStatus.error}</span>}
+              {bandStatus?.error && <span className="text-[#b42318]">{bandStatus.error}</span>}
             </div>
           </div>
 
@@ -355,14 +353,14 @@ export function StatusPage() {
                     return (
                       <React.Fragment key={node.title}>
                         {idx > 0 && (
-                          <ArrowRight size={16} className="mx-auto hidden text-[#ad8793] sm:block" />
+                          <ArrowRight size={16} className="mx-auto hidden text-[#9ca3af] sm:block" />
                         )}
-                        <div className="rounded-xl border border-[#d4c6bf] bg-[#faf7f4] p-3.5 text-center">
-                          <Icon size={18} className="mx-auto text-[#704553]" />
-                          <div className="mt-2 text-[14.5px] font-semibold text-[#261e25]">
+                        <div className="rounded-lg border border-[#e5e7eb] bg-[#f8f9fc] p-3.5 text-center">
+                          <Icon size={18} className="mx-auto text-[#202d45]" />
+                          <div className="mt-2 text-[14.5px] font-semibold text-[#202d45]">
                             {node.title}
                           </div>
-                          <div className="text-[13px] text-[#685c63]">{node.sub}</div>
+                          <div className="text-[13px] text-[#667085]">{node.sub}</div>
                         </div>
                       </React.Fragment>
                     );
@@ -376,9 +374,9 @@ export function StatusPage() {
                 title="Recent System Activity"
                 subtitle="Live PostgreSQL validation & supersession events"
               />
-              <div className="max-h-64 divide-y divide-[#d4c6bf] overflow-y-auto">
+              <div className="max-h-64 divide-y divide-[#e5e7eb] overflow-y-auto">
                 {(dashboard?.recent_activity || []).length === 0 ? (
-                  <div className="p-8 text-center text-[15px] text-[#685c63]">
+                  <div className="p-8 text-center text-[15px] text-[#667085]">
                     No validation or supersession activity recorded yet.
                   </div>
                 ) : (
@@ -390,12 +388,12 @@ export function StatusPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <StatusPill value={evt.validation_outcome} />
-                          <span className="truncate text-[#261e25]">
+                          <span className="truncate text-[#202d45]">
                             {evt.reason || `${evt.previous_status} → ${evt.resulting_status}`}
                           </span>
                         </div>
                       </div>
-                      <span className="font-mono-tabular shrink-0 text-[13px] text-[#685c63]">
+                      <span className="font-mono-tabular shrink-0 text-[13px] text-[#667085]">
                         {formatDateTime(evt.timestamp)}
                       </span>
                     </div>
